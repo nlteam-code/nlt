@@ -2033,7 +2033,7 @@ function pkgChip(p) {
   if (!p) return '<span class="chip">без пакет</span>';
   const left = p.total - p.used, days = Math.round((parse(p.end_date) - parse(today())) / 864e5);
   const cls = left <= 0 ? 'bad' : (left <= 1 || days <= 3) ? 'warn' : 'ok';
-  return `<span class="chip ${cls}">${left}/${p.total} ${p.kind === 'solo' ? 'перс.' : 'груп.'} · ${p.end_date < today() ? 'до изчерпване' : 'до ' + fmt(p.end_date)}</span>`;
+  return `<span class="chip ${cls}">${p.used}/${p.total} ${p.kind === 'solo' ? 'перс.' : 'груп.'} · ${p.end_date < today() ? 'до изчерпване' : 'до ' + fmt(p.end_date)}</span>`;
 }
 async function clientsView() {
   loadMain();
@@ -2757,7 +2757,7 @@ async function tasksView() {
     const c = S.clients.find(x => x.id === p.client_id); if (!c || c.status !== 'Active' || c.massage_only) return;
     const left = p.total - p.used; if (!(p.end_date <= in14 || (left <= 2 && p.total > 2))) return;
     const late = p.end_date < t;
-    out.push({ cid: c.id, name: c.name, loc: c.location || '', phone: c.phone || '', k: 'renew', ref: p.id, pr: late ? 0 : p.end_date <= in14 ? 1 : 2, what: 'Предложи подновяване', sub: `${p.package_name || 'абонамент'} · ${late ? 'изтекъл ' : 'до '}${fmt(p.end_date)} · остават ${Math.max(left, 0)}` });
+    out.push({ cid: c.id, name: c.name, loc: c.location || '', phone: c.phone || '', k: 'renew', ref: p.id, pr: late ? 0 : p.end_date <= in14 ? 1 : 2, what: 'Предложи подновяване', sub: `${p.package_name || 'абонамент'} · ${late ? 'изтекъл ' : 'до '}${fmt(p.end_date)} · направени ${p.used}/${p.total}` });
   });
   (cl.data || []).forEach(c => {
     const cc = S.clients.find(x => x.id === c.client_id); if (!cc || cc.status !== 'Active' || cc.massage_only) return;
@@ -3111,7 +3111,7 @@ function drawPackages() {
     ${list.map(p => { const mine = S.pstat.filter(x => x.package_id === p.id && x.start_date <= t && x.end_date >= t), open = S.openPkg === p.id;
       return `<tr><td><b>${esc(p.name)}</b>${p.active ? '' : ' <span class="chip">неактивен</span>'}${p.description ? `<br><span class="mute">${esc(p.description)}</span>` : ''}</td><td>${eur(p.price)}</td><td>${p.duration} ${UNITS[p.unit] || ''}</td><td>${p.kind === 'solo' ? p.sessions : '—'}</td><td>${p.kind === 'group' ? p.classes : '—'}</td>
       <td><button class="sm" data-act="pkgtoggle" data-id="${p.id}">${mine.length}</button></td><td><button class="sm" data-act="pkgedit" data-id="${p.id}">Редактирай</button></td></tr>
-      ${open ? `<tr><td colspan="7">${mine.map(x => `<div class="bk"><div class="nm"><a href="#" data-act="client" data-id="${x.client_id}">${esc(cname(x.client_id))}</a></div><span class="mute">${x.used} използвани · остават ${Math.max(0, x.total - x.used)} от ${x.total} · до ${fmt(x.end_date)}</span></div>`).join('') || '<span class="mute">Няма активни клиенти.</span>'}</td></tr>` : ''}`; }).join('')}</tbody></table></div>`).join('') || '<div class="mute">Няма пакети.</div>';
+      ${open ? `<tr><td colspan="7">${mine.map(x => `<div class="bk"><div class="nm"><a href="#" data-act="client" data-id="${x.client_id}">${esc(cname(x.client_id))}</a></div><span class="mute">направени ${x.used}/${x.total} · до ${fmt(x.end_date)}</span></div>`).join('') || '<span class="mute">Няма активни клиенти.</span>'}</td></tr>` : ''}`; }).join('')}</tbody></table></div>`).join('') || '<div class="mute">Няма пакети.</div>';
   $('#pq').oninput = e => { S.pq = e.target.value; const pos = e.target.selectionStart; drawPackages(); const n = $('#pq'); n.focus(); n.setSelectionRange(pos, pos); };
 }
 function pkgDialog(id) {
