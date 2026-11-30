@@ -1752,10 +1752,8 @@ async function sessClients(id) {
 async function openSession(id) {
   const { data: s, error } = await sb.from('sessions').select('*,bookings(id,status,late,use_plan,client_id)').eq('id', id).single();
   if (error) return fail(error, 'Часът не се отвори');
-  /* отказан, но дошъл в друг час същия ден (сменил си е часа) — не го показваме */
-  { const cx = s.bookings.filter(b => b.status === 'cancelled' && !b.late).map(b => b.client_id);
-    if (cx.length) { const { data: ob } = await sb.from('bookings').select('client_id,session_id,sessions!inner(date)').in('client_id', cx).eq('sessions.date', s.date).neq('status', 'cancelled').neq('session_id', s.id);
-      const moved = new Set((ob || []).map(x => x.client_id)); s.bookings = s.bookings.filter(b => !(b.status === 'cancelled' && !b.late && moved.has(b.client_id))); } }
+  /* отказите без такса (клиентът си е сменил часа или се е отписал навреме) не се показват — остават само късните откази, които се таксуват */
+  s.bookings = s.bookings.filter(b => !(b.status === 'cancelled' && !b.late));
   const paused = s.bookings.filter(b => b.status !== 'cancelled' && pausedC(b.client_id));
   const act = s.bookings.filter(b => b.status !== 'cancelled' && !pausedC(b.client_id)); D.sessLoc = s.location;
   const trainers = S.staff.filter(t => t.active);
