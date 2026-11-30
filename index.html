@@ -3376,7 +3376,7 @@ async function clientApp() {
     safe(sb.from('bookings').select('status,late,sessions!inner(date,start_time,title,location,kind)').eq('client_id', me.id).gte('sessions.date', c3).lte('sessions.date', t)),
     safe(sb.from('progress_profile').select('start_weight,target_weight').eq('client_id', me.id).limit(1)),
     safe(sb.from('bonuses').select('*').eq('client_id', me.id).order('created_at', { ascending: false })),
-    me.invoice_company ? safe(sb.from('invoice_requests').select('id,company,status,created_at,handled_at').eq('client_id', me.id).order('created_at', { ascending: false }).limit(12)) : Promise.resolve({ data: [] }),
+    me.invoice_company ? safe(sb.from('invoice_requests').select('id,company,status,note,created_at,handled_at').eq('client_id', me.id).order('created_at', { ascending: false }).limit(12)) : Promise.resolve({ data: [] }),
     safe(sb.from('nutrition_plans').select('id,title,body,file_path,file_name,created_at').eq('client_id', me.id).eq('visible', true).order('created_at', { ascending: false })),
     safe(sb.from('review_invites').select('*').eq('client_id', me.id).limit(1))
   ]);
@@ -3915,20 +3915,34 @@ function cPkgVisits(t) {
   return seg + `<section class="c-card c-list">${rec.length ? rec.slice(0, 40).map(v => `<div class="c-vrow"><b>${fmt(v.date).slice(0, 5)}</b><div style="flex:1"><div class="c-st">${esc(v.title)}</div><div class="c-ss">${[v.time, v.loc, v.late ? 'късен отказ' : ''].filter(Boolean).map(esc).join(' · ')}</div></div><span class="c-chip">${esc(num(v))}</span></div>`).join('') : '<div class="c-mute" style="padding:6px 0">Още няма посещения.</div>'}</section>`;
 }
 /* ── заявка за фактура (само клиенти с попълнена „Фирма за фактура") ── */
+const INV_PAY = { cash: 'в брой', bank: 'по банков път' };
+const invPayOf = r => { const m = /Плащане: (в брой|по банков път)/.exec((r && r.note) || ''); return m ? m[1] : ''; };
 function clientInvoiceCard() {
   const me = S.me.row; if (!me.invoice_company || C.inv === null) return '';
   const inv = C.inv || [], open = inv.find(x => x.status === 'new'), last = inv.find(x => x.status === 'issued');
+  const pm = open ? invPayOf(open) : '';
+  const pick = act => `<div class="c-note" style="margin:0 0 8px"><b>Как ще платиш?</b></div><div style="display:flex;gap:8px"><button class="c-btn solid" style="flex:1" data-act="${act}" data-m="cash">В брой</button><button class="c-btn solid" style="flex:1" data-act="${act}" data-m="bank">По банков път</button></div>`;
+  const body = open
+    ? (pm ? `<span class="c-chip ok">заявена · ${pm}</span>` : pick('cinvpay'))
+    : (C.invPick ? pick('cinvreq') : '<button class="c-btn solid wide" data-act="cinvstart">Заяви фактура</button>');
   return `<h3 class="c-h">Фактура</h3><section class="c-card"><b>${esc(me.invoice_company)}</b>
-    <div class="c-note" style="margin:6px 0 12px">${open ? `Заявката ти от ${fmt(ymd(new Date(open.created_at)))} е получена. Ще получиш фактурата по имейл.` : 'Заяви фактура за абонамента си — ще я получиш по имейл.'}</div>
-    ${open ? '<span class="c-chip ok">заявена</span>' : '<button class="c-btn solid wide" data-act="cinvreq">Заяви фактура</button>'}
+    <div class="c-note" style="margin:6px 0 12px">${open ? `Заявката ти от ${fmt(ymd(new Date(open.created_at)))} е получена.${pm ? ' Ще получиш фактурата по имейл.' : ' Избери как ще платиш.'}` : 'Заяви фактура за абонамента си — ще я получиш по имейл.'}</div>
+    ${body}
     ${last ? `<div class="c-mute" style="margin-top:10px;font-size:13px">Последно издадена: ${fmt(ymd(new Date(last.handled_at || last.created_at)))}</div>` : ''}</section>`;
 }
-async function clientInvoiceReq() {
+async function clientInvoiceReq(m) {
   if (S.previewClient) return toast('Само преглед — заявката е изключена.');
-  const me = S.me.row; if (!me.invoice_company) return;
-  const { error } = await sb.from('invoice_requests').insert({ client_id: me.id, company: me.invoice_company });
+  const me = S.me.row; if (!me.invoice_company || !INV_PAY[m]) return;
+  const { error } = await sb.from('invoice_requests').insert({ client_id: me.id, company: me.invoice_company, note: 'Плащане: ' + INV_PAY[m] });
   if (error && error.code !== '23505') return fail(error, 'Заявката не се изпрати');
-  toast(error ? 'Вече имаш изпратена заявка.' : 'Заявката за фактура е изпратена'); clientApp();
+  C.invPick = false; toast(error ? 'Вече имаш изпратена заявка.' : 'Заявката за фактура е изпратена'); clientApp();
+}
+async function clientInvoicePay(m) {
+  if (S.previewClient) return toast('Само преглед — заявката е изключена.');
+  const open = (C.inv || []).find(x => x.status === 'new'); if (!open || !INV_PAY[m]) return;
+  const { data, error } = await sb.from('invoice_requests').update({ note: 'Плащане: ' + INV_PAY[m] }).eq('id', open.id).select('id');
+  if (error || !data || !data.length) return toast('Не се записа — пиши ни в Viber как ще платиш.');
+  toast('Записахме: ' + INV_PAY[m]); clientApp();
 }
 /* пари в брой, събрани от служители (не от собственика) − предадени на собственика */
 const CASH_FROM = '2026-11-05';
@@ -4325,7 +4339,7 @@ async function loadInvCard() {
   const { data, error } = await sb.from('invoice_requests').select('*').eq('status', 'new').order('created_at');
   if (error || !data || !data.length) { el.innerHTML = ''; return; }
   el.innerHTML = `<div class="card" style="margin-bottom:12px"><h2>Заявки за фактура <span class="mute">· ${data.length}</span></h2>${data.map(r => { const c = S.clients.find(x => x.id === r.client_id);
-    return `<div class="row" style="padding:8px 0;border-top:1px solid var(--line)"><div style="flex:1;min-width:0"><b>${esc(r.company)}</b><div class="mute">${esc(c ? c.name : 'клиент')} · заявена на ${fmt(ymd(new Date(r.created_at)))}</div></div><button class="sm" data-act="invdone" data-id="${r.id}">Издадена</button><button class="sm" data-act="invno" data-id="${r.id}">Откажи</button></div>`; }).join('')}</div>`;
+    return `<div class="row" style="padding:8px 0;border-top:1px solid var(--line)"><div style="flex:1;min-width:0"><b>${esc(r.company)}</b><div class="mute">${esc(c ? c.name : 'клиент')} · заявена на ${fmt(ymd(new Date(r.created_at)))} · <b>${invPayOf(r) || 'начин на плащане не е избран'}</b></div></div><button class="sm" data-act="invdone" data-id="${r.id}">Издадена</button><button class="sm" data-act="invno" data-id="${r.id}">Откажи</button></div>`; }).join('')}</div>`;
 }
 async function invoiceAct(act, el) {
   const { error } = await sb.from('invoice_requests').update({ status: act === 'invdone' ? 'issued' : 'declined', handled_at: new Date().toISOString() }).eq('id', el.dataset.id);
@@ -5150,7 +5164,9 @@ document.addEventListener('click', async e => {
       case 'rvgo': reviewMark('clicked_at'); break;
       case 'rvlater': reviewMark('dismissed_at'); break;
       case 'cnav': C.tab = el.dataset.t; renderClient(); window.scrollTo(0, 0); break;
-      case 'cinvreq': await clientInvoiceReq(); break;
+      case 'cinvstart': C.invPick = true; clientApp(); break;
+      case 'cinvreq': await clientInvoiceReq(el.dataset.m); break;
+      case 'cinvpay': await clientInvoicePay(el.dataset.m); break;
       case 'invdone': case 'invno': await invoiceAct(act, el); break;
       case 'cashgot': case 'cashdel': await cashAct(act, el); break;
       case 'tttog': case 'ttadd': case 'ttdel': case 'ttreq': await ttAct(act, el); break;
