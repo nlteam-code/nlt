@@ -1166,7 +1166,7 @@ async function kpiTrainer() {
 /* ── KPI на масажното студио (само Лерин). Пари — само за собственика ── */
 async function massageKpi() {
   const main = $('#main'); if (!main) return;
-  const [mb, ms] = await Promise.all([sb.from('massage_bookings').select('client_id,guest_email,guest_name,date,start_time,service,status,cancelled_by').limit(5000), S.owner ? sb.from('massage_services').select('name,price') : Promise.resolve({ data: [] })]);
+  const [mb, ms] = await Promise.all([sb.from('massage_bookings').select('client_id,guest_email,guest_name,date,start_time,end_time,service,status,cancelled_by').limit(5000), S.owner ? sb.from('massage_services').select('name,price') : Promise.resolve({ data: [] })]);
   if (mb.error) return;
   const t = today(), d28 = ymd(addDays(parse(t), -28)), d56 = ymd(addDays(parse(t), -56)), d90 = ymd(addDays(parse(t), -90)), d7 = ymd(addDays(parse(t), 7));
   const price = Object.fromEntries((ms.data || []).map(x => [x.name, Number(x.price || 0)]));
@@ -1193,7 +1193,7 @@ async function massageKpi() {
   const avgGap = gaps.length ? Math.round(gaps.reduce((a, b) => a + b, 0) / gaps.length) : null;
   const weeks = [...Array(12)].map((_, i) => { const a = ymd(addDays(monday(parse(t)), -7 * (11 - i))), b = ymd(addDays(parse(a), 7)); return { a, n: done.filter(x => inR(x, a, b)).length }; });
   const mx = Math.max(1, ...weeks.map(w => w.n));
-  const rev28 = d28n.reduce((a, x) => a + (price[x.service] || 0), 0), revPrev = dPrev.reduce((a, x) => a + (price[x.service] || 0), 0);
+  const rev28 = d28n.reduce((a, x) => a + masPrice(x, price), 0), revPrev = dPrev.reduce((a, x) => a + masPrice(x, price), 0);
   const k = (l, v, sub) => `<div class="kpi"><div class="kl">${l}</div><div class="kv">${v}</div><div class="ks">${sub || '&nbsp;'}</div></div>`;
   const h0 = main.querySelector(':scope > .row') || main.firstElementChild, html = `<h3 style="margin-top:6px">Масажно студио · Лерин</h3>
     <div class="kpis">${k('Масажи · 28 дни', d28n.length, delta(d28n.length, dPrev.length))}${k('Клиенти', active.size, neu + ' нови')}${k('Повтарящи се', repeat + '%', 'с 2+ масажа за 90 дни')}
@@ -2967,10 +2967,10 @@ async function dashView() {
 }
 /* ред за масажното: брой и приход по ценоразпис (проведени) */
 async function masStats(a, z) {
-  const [mb, ms] = await Promise.all([sb.from('massage_bookings').select('client_id,guest_name,date,start_time,service').eq('status', 'booked').gte('date', a).lte('date', z).limit(3000), sb.from('massage_services').select('name,price')]);
+  const [mb, ms] = await Promise.all([sb.from('massage_bookings').select('client_id,guest_name,date,start_time,end_time,service').eq('status', 'booked').gte('date', a).lte('date', z).limit(3000), sb.from('massage_services').select('name,price')]);
   const pr = Object.fromEntries((ms.data || []).map(x => [x.name, Number(x.price || 0)])), t = today(), nowT = new Date().toTimeString().slice(0, 5);
   const all = mb.data || [], done = all.filter(x => x.date < t || (x.date === t && (x.start_time || '').slice(0, 5) <= nowT));
-  return { n: done.length, plan: all.length - done.length, planRev: all.filter(x => !done.includes(x)).reduce((s, x) => s + (pr[x.service] || 0), 0), rev: done.reduce((s, x) => s + (pr[x.service] || 0), 0), cl: new Set(done.map(x => x.client_id || x.guest_name)).size };
+  return { n: done.length, plan: all.length - done.length, planRev: all.filter(x => !done.includes(x)).reduce((s, x) => s + masPrice(x, pr), 0), rev: done.reduce((s, x) => s + masPrice(x, pr), 0), cl: new Set(done.map(x => x.client_id || x.guest_name)).size };
 }
 const masBar = () => `<div style="width:16px;display:flex;align-items:center" title="Масажно"><i style="display:inline-block;width:6px;height:100%;min-height:60px;border-radius:3px;background:${TRC['Масажи']}"></i></div>`;
 async function masKpiRow(kp, mS, t) {
@@ -3948,8 +3948,14 @@ async function loadCashCard() {
 }
 /* масажно: проведени масажи по график × цена на услугата − предадени */
 const MAS_FROM = '2026-11-01';
+/* цена на масаж: 60-минутните масажи на цяло тяло са с по-ниска цена от 90-минутните (както в SimplyBook); от 28.11.2026 — по-старите сметки са приключени с предаване на 27.11 */
+const MAS60 = { 'Класически масаж - цяло тяло': 40, 'Дълбокотъканен масаж - цяло тяло': 45 };
+function masPrice(x, pr) {
+  if (x.date >= '2026-11-28' && x.start_time && x.end_time && MAS60[x.service] != null) { const m = (+x.end_time.slice(0, 2) * 60 + +x.end_time.slice(3, 5)) - (+x.start_time.slice(0, 2) * 60 + +x.start_time.slice(3, 5)); if (m > 0 && m <= 60) return MAS60[x.service]; }
+  return pr[x.service] || 0;
+}
 async function massageCashHtml(ho) {
-  const [mb, ms] = await Promise.all([sb.from('massage_bookings').select('id,client_id,guest_name,date,start_time,service,provider,status').eq('status', 'booked').gte('date', MAS_FROM).lte('date', today()).order('date', { ascending: false }).order('start_time', { ascending: false }), sb.from('massage_services').select('name,price')]);
+  const [mb, ms] = await Promise.all([sb.from('massage_bookings').select('id,client_id,guest_name,date,start_time,end_time,service,provider,status').eq('status', 'booked').gte('date', MAS_FROM).lte('date', today()).order('date', { ascending: false }).order('start_time', { ascending: false }), sb.from('massage_services').select('name,price')]);
   if (mb.error) return '';
   const pr = Object.fromEntries((ms.data || []).map(x => [x.name, Number(x.price || 0)])), nowT = new Date().toTimeString().slice(0, 5);
   const done = (mb.data || []).filter(x => x.date < today() || (x.start_time || '').slice(0, 5) <= nowT);
@@ -3957,7 +3963,7 @@ async function massageCashHtml(ho) {
   D.masCash = {};
   const rows = Object.entries(prov).map(([pn, L]) => {
     const st = S.staff.find(t => t.name === pn), sid = st ? st.id : null, H = ho.filter(h => h.staff_id === sid);
-    const got = L.reduce((a, x) => a + (pr[x.service] || 0), 0), giv = H.reduce((a, h) => a + Number(h.amount), 0), due = Math.round((got - giv) * 100) / 100;
+    const got = L.reduce((a, x) => a + masPrice(x, pr), 0), giv = H.reduce((a, h) => a + Number(h.amount), 0), due = Math.round((got - giv) * 100) / 100;
     if (sid) D.masCash[sid] = due;
     const nm = x => x.client_id ? cname(x.client_id) : (x.guest_name || 'гост');
     return `<div style="padding:8px 0;border-top:1px solid var(--line)"><div class="row"><div style="flex:1;min-width:0"><b>${esc(pn)}</b><div class="mute" style="font-size:12px">${L.length} масажа по график = ${money(got)} · предадени ${money(giv)}</div></div>
@@ -3965,7 +3971,7 @@ async function massageCashHtml(ho) {
       ${sid ? `<button class="sm" data-act="cashgot" data-k="massage" data-id="${sid}" ${due > 0 ? '' : 'disabled'}>Получих</button>` : ''}</div>
       <details style="margin-top:6px"><summary class="mute" style="cursor:pointer;font-size:13px">Масажи (${L.length})${H.length ? ` и предавания (${H.length})` : ''}</summary>
       ${H.map(h => `<div class="fe"><span>${fmt(h.date)} · <b>предадени</b></span><span>−${money(h.amount)} <button class="sm" data-act="cashdel" data-id="${h.id}" title="Изтрий">✕</button></span></div>`).join('')}
-      ${L.map(x => `<div class="fe"><span>${fmt(x.date)} ${hm(x.start_time)} · ${esc(nm(x))} · <span class="mute">${esc(x.service || '')}</span></span><span>${pr[x.service] != null ? money(pr[x.service]) : '—'}</span></div>`).join('')}</details></div>`;
+      ${L.map(x => `<div class="fe"><span>${fmt(x.date)} ${hm(x.start_time)} · ${esc(nm(x))} · <span class="mute">${esc(x.service || '')}</span></span><span>${pr[x.service] != null ? money(masPrice(x, pr)) : '—'}</span></div>`).join('')}</details></div>`;
   }).join('');
   return rows ? `<div style="margin-top:10px;padding-top:6px;border-top:2px solid var(--line)"><b>Масажно</b> <span class="mute" style="font-size:12px">· само в брой · проведени масажи от ${fmt(MAS_FROM)} × цената на услугата, отказаните не влизат</span></div>${rows}` : '';
 }
