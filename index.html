@@ -2274,6 +2274,28 @@ async function inviteAll() {
   D.inv.done = true; drawNoProfCard(); toast(`Поканите са изпратени: ${D.inv.ok.length}${Object.keys(D.inv.err).length ? ` · грешки ${Object.keys(D.inv.err).length}` : ''}`);
   if (modal.open() && $('#modal h2')?.textContent.startsWith('Без профил')) noProfView();
 }
+/* клиент на пауза: да се изтрие ли абонаментът и да се махнат ли часовете от графика */
+async function pauseAsk(id) {
+  const t = today(), pk = (S.pstat || []).filter(p => p.client_id === id && p.end_date >= t);
+  const { count } = await sb.from('bookings').select('id,sessions!inner(date)', { count: 'exact', head: true }).eq('client_id', id).eq('status', 'booked').gte('sessions.date', t);
+  if (!pk.length && !count) return;
+  modal.show(`<div id="pz" data-cid="${id}"><h2>Пауза · ${esc(cname(id))}</h2>
+    ${pk.length ? `<p>Има активен абонамент: ${pk.map(p => `<b>${esc(p.package_name || 'абонамент')}</b> (${p.used}/${p.total || '∞'}, ${fmt(p.start_date)}–${fmt(p.end_date)})`).join(', ')}.</p>` : '<p>Няма активен абонамент.</p>'}
+    ${count ? `<label class="row" style="gap:8px;margin:10px 0"><input type="checkbox" id="pz-bk" checked> Махни записаните часове от днес нататък (${count}) и от повтарящите се часове</label>` : ''}
+    <div class="row" style="gap:8px;margin-top:14px;flex-wrap:wrap">${pk.length ? `<button class="sm" data-act="pzgo" data-k="del" style="background:var(--accent,#eb4c51);color:#fff">Изтрий абонамента</button><button class="sm" data-act="pzgo" data-k="keep">Запази абонамента</button>` : `<button class="sm" data-act="pzgo" data-k="keep">Готово</button>`}</div></div>`);
+}
+async function pauseApply(k) {
+  const box = $('#pz'); if (!box) return; const id = box.dataset.cid, t = today(), rmBk = $('#pz-bk') ? $('#pz-bk').checked : false; let nb = 0, np = 0;
+  if (rmBk) {
+    let all = []; for (let i = 0; i < 10; i++) { const { data } = await sb.from('bookings').select('id,sessions!inner(date)').eq('client_id', id).eq('status', 'booked').gte('sessions.date', t).order('id').range(i * 1000, i * 1000 + 999); all = all.concat(data || []); if (!data || data.length < 1000) break; }
+    for (const b of all) { const { error } = await sb.rpc('unbook', { p_booking: b.id }); if (!error) nb++; }
+    await sb.from('series_members').delete().eq('client_id', id).then(() => { }, () => { });
+  }
+  if (k === 'del') for (const p of (S.pstat || []).filter(p => p.client_id === id && p.end_date >= t)) { const { data, error } = await sb.from('client_packages').delete().eq('id', p.id).select('id'); if (!error && data && data.length) np++; }
+  logEvent('change', `${cname(id)}: пауза${np ? ' · изтрит абонамент' : ' · абонаментът е запазен'}${nb ? ` · махнати ${nb} часа` : ''}`);
+  modal.close(); S.pstat = await loadPstat(); toast(`Пауза: ${np ? 'абонаментът е изтрит' : 'абонаментът е запазен'}${nb ? ` · махнати ${nb} часа` : ''}`);
+  if (S.tab === 'clients') drawClients();
+}
 async function saveClient() {
   const p = { name: $('#c-name').value.trim(), phone: $('#c-phone').value.trim() || null, email: $('#c-email').value.trim() || null, location: $('#c-loc').value, status: ['Wait', 'Single'].includes($('#c-st').value) ? 'Active' : $('#c-st').value, source: $('#c-src') ? $('#c-src').value : undefined, referred_by: $('#c-ref') ? ($('#c-ref').value || null) : undefined, notes: $('#c-notes').value.trim() || null, invoice_company: $('#c-inv') ? ($('#c-inv').value.trim() || null) : undefined };
   if (!p.name) return toast('Името е задължително.');
@@ -2294,6 +2316,7 @@ async function saveClient() {
         for (const b of fb || []) await sb.from('bookings').update({ price: cVisitPrice(cid(), b.sessions.kind) }).eq('id', b.id);
         S.pstat = await loadPstat(); await syncDiscounts(); } }
   Object.assign(cc, p); toast('Записано'); if (S.tab === 'clients') drawClients();
+  if (p.status === 'Paused' && prevSt !== 'Paused') pauseAsk(cid());
   /* нов имейл или току-що активиран клиент без профил → веднага получава имейла за активация */
   if (p.email && !cc.user_id && (p.email.trim().toLowerCase() !== prevEmail || (p.status === 'Active' && prevSt !== 'Active'))) sendInvite(p.email);
 }
@@ -5164,6 +5187,7 @@ document.addEventListener('click', async e => {
       case 'rvgo': reviewMark('clicked_at'); break;
       case 'rvlater': reviewMark('dismissed_at'); break;
       case 'cnav': C.tab = el.dataset.t; renderClient(); window.scrollTo(0, 0); break;
+      case 'pzgo': await pauseApply(el.dataset.k); break;
       case 'cinvstart': C.invPick = true; clientApp(); break;
       case 'cinvreq': await clientInvoiceReq(el.dataset.m); break;
       case 'cinvpay': await clientInvoicePay(el.dataset.m); break;
