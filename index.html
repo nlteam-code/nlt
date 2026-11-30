@@ -3958,7 +3958,8 @@ async function massageCashHtml(ho) {
   const [mb, ms] = await Promise.all([sb.from('massage_bookings').select('id,client_id,guest_name,date,start_time,end_time,service,provider,status').eq('status', 'booked').gte('date', MAS_FROM).lte('date', today()).order('date', { ascending: false }).order('start_time', { ascending: false }), sb.from('massage_services').select('name,price')]);
   if (mb.error) return '';
   const pr = Object.fromEntries((ms.data || []).map(x => [x.name, Number(x.price || 0)])), nowT = new Date().toTimeString().slice(0, 5);
-  const done = (mb.data || []).filter(x => x.date < today() || (x.start_time || '').slice(0, 5) <= nowT);
+  const OWNER_MAS = /aksel\s*r[yu]+stem|аксел\s*рюстем/i; /* масажите на собственика не се броят — плаща отделно на масажиста */
+  const done = (mb.data || []).filter(x => (x.date < today() || (x.start_time || '').slice(0, 5) <= nowT) && !OWNER_MAS.test(x.guest_name || '') && !(x.client_id && OWNER_MAS.test(cname(x.client_id) || '')));
   const prov = {}; done.forEach(x => (prov[x.provider || 'Масажист'] = prov[x.provider || 'Масажист'] || []).push(x));
   D.masCash = {};
   const rows = Object.entries(prov).map(([pn, L]) => {
