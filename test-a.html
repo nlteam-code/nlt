@@ -1242,7 +1242,7 @@ async function kpiOwner() {
   const active = act.filter(c => c.done_28 > 0), prevActive = act.filter(c => c.done_prev_28 > 0);
   const lc = ymd(addDays(new Date(), -56)), LF = S.left || {};
   /* спрели = идвали последните 28 дни, а сега са неактивни или нямат нито абонамент, нито записани часове (без еднократните) */
-  const stopRule = c => c.done_28 > 0 && (c.status === 'Inactive' || ((!c.pkg_end || c.pkg_end < today()) && !c.next_visit)) && (S.ctype || {})[c.client_id] !== 'single' && !(S.singles && S.singles.has(c.client_id) && !c.pkg_end && c.status !== 'Inactive');
+  const stopRule = c => c.done_28 > 0 && (c.status === 'Inactive' || c.status === 'Paused' || ((!c.pkg_end || c.pkg_end < today()) && !c.next_visit)) && (S.ctype || {})[c.client_id] !== 'single' && !(S.singles && S.singles.has(c.client_id) && !c.pkg_end && c.status !== 'Inactive');
   const lost = kc.filter(stopRule).sort((a, b) => (LF[b.client_id] ? 1 : 0) - (LF[a.client_id] ? 1 : 0) || b.done_prev_28 - a.done_prev_28);
   const back = act.filter(c => c.done_28 > 0 && c.done_prev_28 === 0);
   const risk = act.filter(c => c.at_risk).sort((a, b) => (b.days_since || 0) - (a.days_since || 0));
@@ -1261,7 +1261,7 @@ async function kpiOwner() {
   const lvl = (v, bad, warn) => v >= bad ? 'bad' : v >= warn ? 'warn' : 'ok';
   const cards = [
     { l: vPct <= -10 ? 'bad' : vPct < -3 ? 'warn' : 'ok', t: 'Посещенията', v: sgn(vPct) + '%', d: `${v4} срещу ${vp} (последни 4 седмици срещу предишните 4). Групови ${sgn(dGrp)}, индивидуални ${sgn(dSolo)}.`, a: vPct < -3 ? 'Виж слабите часове и клиентите в риск по-долу.' : 'Продължавай така; следи отказващите се.' },
-    { l: lvl(churnPct, 15, 8), t: 'Спрели клиенти', v: lost.length, d: `${L === 'all' ? `Боян Петров ${lostBy('Боян Петров')}, Лерин ${lostBy('Лерин')}. ` : ''}Идвали последните 28 дни, сега са неактивни или без абонамент и без записани часове.`, a: 'Обади се на първите от списъка долу (най-редовните преди).' },
+    { l: lvl(churnPct, 15, 8), t: 'Спрели клиенти', v: lost.length, d: `${L === 'all' ? `Боян Петров ${lostBy('Боян Петров')}, Лерин ${lostBy('Лерин')}. ` : ''}Идвали последните 28 дни, сега са неактивни, на пауза или без абонамент и без записани часове.`, a: 'Обади се на първите от списъка долу (най-редовните преди).' },
     { l: lvl(risk.length, 25, 10), t: 'В риск', v: risk.length, d: 'Без посещение от 14+ дни и без записан час напред.', a: 'Пиши им преди да станат „отказали се“.' },
     { l: lvl(noPkg.length, 15, 5), t: 'Идват без активен абонамент', v: noPkg.length, d: 'Ходили са последния месец, но абонаментът им е изтекъл или липсва.', a: 'Предложи им подновяване — тук се губят приходи.' },
     { l: weak.length >= 3 ? 'warn' : 'ok', t: 'Слаби групови часове', v: weak.length, d: weak.length ? weak.map(r => `${dn[r.dow]} ${hh(r.hr)} (${r.a.toFixed(1)} души)`).join(' · ') : 'Няма часове с трайно ниска посещаемост.', a: weak.length ? 'Обедини, премести или промотирай тези часове.' : '' },
@@ -3079,7 +3079,7 @@ async function loadSubsFlow() {
   S.clients.filter(c => ok(c) && !c.legacy_id && c.source !== 'pt-minder' && c.status !== 'Inactive' && c.created_at && ymd(new Date(c.created_at)) >= m && ymd(new Date(c.created_at)) <= me && !neu.some(x => x.c.id === c.id) && lastPk(c.id))
     .forEach(c => neu.push({ c, d: ymd(new Date(c.created_at)), why: 'нов клиент · още без посещение', p: lastPk(c.id) }));
   neu.sort((a, b) => b.d.localeCompare(a.d));
-  /* спрели = имали посещение в последните 28 дни (до края на месеца) и сега са неактивни или нямат абонамент и записани часове; еднократните не се броят */
+  /* спрели = имали посещение в последните 28 дни (до края на месеца) и сега са неактивни, на пауза или нямат абонамент и записани часове; еднократните не се броят */
   const stop = [], ref = endM, w0 = ymd(addDays(parse(ref), -27)), sing = c => cstat(c) === 'single';
   Object.entries(V).forEach(([id, ds]) => { const c = S.clients.find(x => x.id === id); if (!ok(c) || sing(c)) return;
     const recent = ds.filter(d => d >= w0 && d <= ref); if (!recent.length) return;
@@ -3087,6 +3087,7 @@ async function loadSubsFlow() {
     const pk = (byP[id] || []).find(p => p.start_date <= ref && p.end_date >= ref) || (byP[id] || []).find(p => p.start_date > ref && p.start_date <= t);
     const nx = ref === t ? ((S.vinfo || {})[id] || {}).next : null;
     if (c.status === 'Inactive') stop.push({ c, d: L, why: `неактивен · последно ${fmt(L)}` });
+    else if (c.status === 'Paused') stop.push({ c, d: L, why: `на пауза · последно ${fmt(L)}` });
     else if (!pk && !nx) stop.push({ c, d: L, why: `без абонамент и без записани часове · последно ${fmt(L)}` }); });
   stop.sort((a, b) => b.d.localeCompare(a.d));
   const line = (x, right, sub) => `<div class="sf-r"><div style="min-width:0;flex:1"><a data-act="client" data-id="${x.c.id}">${esc(x.c.name)}</a> <span class="mute" style="font-size:11px">${esc(x.c.location || '')}</span><div class="mute">${sub}</div></div><span class="mute" style="white-space:nowrap">${right}</span></div>`;
