@@ -2973,15 +2973,25 @@ async function masStats(a, z) {
   return { n: done.length, plan: all.length - done.length, planRev: all.filter(x => !done.includes(x)).reduce((s, x) => s + masPrice(x, pr), 0), rev: done.reduce((s, x) => s + masPrice(x, pr), 0), cl: new Set(done.map(x => x.client_id || x.guest_name)).size };
 }
 const masBar = () => `<div style="width:16px;display:flex;align-items:center" title="Масажно"><i style="display:inline-block;width:6px;height:100%;min-height:60px;border-radius:3px;background:${TRC['Масажи']}"></i></div>`;
+/* разходи за месеца по листове от „Финанси“ (само въведените до момента) */
+async function finMonthExp(y, m) {
+  const [ln, vl] = await Promise.all([sb.from('fin_lines').select('id,sheet,kind'), sb.from('fin_values').select('line_id,amount').eq('y', y).eq('m', m).range(0, 9999)]);
+  const o = {}; if (ln.error || vl.error) return o;
+  const L = Object.fromEntries((ln.data || []).map(l => [l.id, l]));
+  (vl.data || []).forEach(v => { const l = L[v.line_id]; if (l && l.kind === 'exp') o[l.sheet] = (o[l.sheet] || 0) + Number(v.amount || 0); });
+  return o;
+}
+const profitLine = (rev, exp) => { const p = rev - exp; return `<div class="ks" style="margin-top:2px">печалба <b style="color:var(--${p >= 0 ? 'ok' : 'bad'})">${eur(p)}</b> · разходи ${eur(exp)}</div>`; };
 async function masKpiRow(kp, mS, t) {
   const m = await masStats(mS, ymd(addDays(new Date(parse(t).getFullYear(), parse(t).getMonth() + 1, 1), -1)));
-  return `<div class="row" style="align-items:stretch;gap:0;margin-bottom:6px">${masBar()}<div class="kpis" style="flex:1;margin:0">${kp('Масажи', m.n, `проведени · още ${m.plan} записани`)}${kp('Изработено', eur(m.rev), `очаквано до края на месеца ~${eur(m.rev + m.planRev)}`)}${kp('Клиенти', m.cl, 'този месец')}${kp('Средно на масаж', eur(m.n ? m.rev / m.n : 0), '')}</div></div>`;
+  const FX = await finMonthExp(parse(t).getFullYear(), parse(t).getMonth() + 1), mx = FX['Масажно'] || 0, msal = Math.max(0, m.rev - mx) * FIN_MAS_SHARE;
+  return `<div class="row" style="align-items:stretch;gap:0;margin-bottom:6px">${masBar()}<div class="kpis" style="flex:1;margin:0">${kp('Масажи', m.n, `проведени · още ${m.plan} записани`)}${kp('Изработено', eur(m.rev), `очаквано до края на месеца ~${eur(m.rev + m.planRev)}` + profitLine(m.rev, mx + msal).replace('разходи', 'разходи с масажист'))}${kp('Клиенти', m.cl, 'този месец')}${kp('Средно на масаж', eur(m.n ? m.rev / m.n : 0), '')}</div></div>`;
 }
 /* Приход по обекти — двата обекта един под друг */
 async function loadLocKpis() {
   const el = document.getElementById('lockpis'); if (!el) return;
   const t = today(), mS = ymd(new Date(parse(t).getFullYear(), parse(t).getMonth(), 1));
-  const [py, E] = await Promise.all([sb.from('payments').select('client_id,amount,date').gte('date', mS).lte('date', t).limit(5000), loadEarned()]);
+  const [py, E, FX] = await Promise.all([sb.from('payments').select('client_id,amount,date,method').gte('date', mS).lte('date', t).neq('method', 'Начално салдо').limit(5000), loadEarned(), finMonthExp(parse(t).getFullYear(), parse(t).getMonth() + 1)]);
   if (!document.getElementById('lockpis')) return;
   const locOf = id => (S.clients.find(c => c.id === id) || {}).location;
   /* записани, още непроведени посещения до края на месеца × стойността им */
@@ -3001,7 +3011,7 @@ async function loadLocKpis() {
     const aNow = subsOn(t), aPrev = subsOn(ymd(addDays(parse(t), -7))), dA = aNow - aPrev;
     const expV = (E[l] || {})[mS] || 0, futV = fut[l] || 0;
     return `<div class="row" style="align-items:stretch;gap:0;margin-bottom:6px"><div style="width:16px;display:flex;align-items:center" title="${esc(l)}"><i style="display:inline-block;width:6px;height:100%;min-height:60px;border-radius:3px;background:${TRC[l]}"></i></div>
-      <div class="kpis" style="flex:1;margin:0">${kp('Плащания', eur(pay), 'този месец')}${kp('Изработено', eur(expV), `очаквано до края на месеца ~${eur(expV + futV)}`)}${kp('Абонаменти', eur(soldV), sold.length + ' започнали')}${kp('Дължими', eur(due), 'от клиенти')}${kp('Активни абонаменти', `${aNow} <span style="font-size:15px;color:var(--${dA > 0 ? 'ok' : dA < 0 ? 'bad' : 'mute'})">${dA > 0 ? '▲' : dA < 0 ? '▼' : '='}${dA ? Math.abs(dA) : ''}</span>`, `спрямо преди седмица (${aPrev})`)}</div></div>`; }).join('') + await masKpiRow(kp, mS, t);
+      <div class="kpis" style="flex:1;margin:0">${kp('Плащания', eur(pay), 'този месец')}${kp('Изработено', eur(expV), `очаквано до края на месеца ~${eur(expV + futV)}` + profitLine(expV, FX[l] || 0))}${kp('Абонаменти', eur(soldV), sold.length + ' започнали')}${kp('Дължими', eur(due), 'от клиенти')}${kp('Активни абонаменти', `${aNow} <span style="font-size:15px;color:var(--${dA > 0 ? 'ok' : dA < 0 ? 'bad' : 'mute'})">${dA > 0 ? '▲' : dA < 0 ? '▼' : '='}${dA ? Math.abs(dA) : ''}</span>`, `спрямо преди седмица (${aPrev})`)}</div></div>`; }).join('') + await masKpiRow(kp, mS, t);
 }
 /* запитванията в „Дневна активност“ (приоритет) */
 async function actLeads() {
