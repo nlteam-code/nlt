@@ -3281,7 +3281,7 @@ function waitHtml() {
   if (!S.pstat) return '<div class="card wcard"><b>Чакащи</b><div class="mute" style="margin-top:6px">Зареждане…</div></div>';
   const q = (S.wq || '').toLowerCase();
   const W = S.waitCfg || { add: [], hide: [] }, isFb = c => /футбол|football/i.test(c.name || '');
-  const all = S.clients.filter(c => c.status !== 'Inactive' && !W.hide.includes(c.id) && (c.location === S.loc || !c.location || W.add.includes(c.id)) && ((cstat(c) === 'check' && !curPkg(c.id) && !((S.vinfo || {})[c.id] || {}).next) || cstat(c) === 'single' || isFb(c) || W.add.includes(c.id)));
+  const all = S.clients.filter(c => c.status !== 'Inactive' && (c.status !== 'Paused' || W.add.includes(c.id)) && !W.hide.includes(c.id) && (c.location === S.loc || !c.location || W.add.includes(c.id)) && ((cstat(c) === 'check' && !curPkg(c.id) && !((S.vinfo || {})[c.id] || {}).next) || cstat(c) === 'single' || isFb(c) || W.add.includes(c.id)));
   const list = (q ? all.filter(c => c.name.toLowerCase().includes(q) || (c.phone || '').includes(q)) : all).sort((a, b) => (cstat(a) === 'single') - (cstat(b) === 'single') || a.name.localeCompare(b.name, 'bg'));
   const pc = S.waitPick && S.clients.find(c => c.id === S.waitPick);
   return `<div class="card wcard"><div class="row" style="margin-bottom:6px"><b>Чакащи и еднократни (${all.length})</b><span class="mute" style="font-size:12px">${esc(S.loc)}</span><span class="sp"></span><button class="sm" data-act="wtoggle" title="Скрий">✕</button></div>
