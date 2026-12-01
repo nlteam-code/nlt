@@ -1108,6 +1108,9 @@ async function finSalary() {
     sb.from('pay_rates').select('*').order('valid_from', { ascending: false }),
     sb.from('fin_lines').select('id,name').eq('cat', 'Заплати'), masStats(from, to), finMonthExp(Y, M)]);
   const [pv, pr] = await Promise.all([sb.from('bookings').select('id,sessions!inner(date,title)').eq('status', 'done').ilike('sessions.title', '%ilat%').gte('sessions.date', from).lte('sessions.date', to), sb.from('settings').select('value').eq('key', 'pilrev').maybeSingle()]);
+  const { data: omRows } = await sb.from('massage_bookings').select('client_id,guest_name,date,start_time,end_time,service').eq('status', 'booked').gte('date', from).lte('date', to);
+  const { data: msvc } = await sb.from('massage_services').select('name,price'); const mpr = Object.fromEntries((msvc || []).map(x => [x.name, Number(x.price || 0)]));
+  const own = (omRows || []).filter(x => /aksel\s*r[yu]+stem|аксел\s*рюстем/i.test((x.guest_name || '') + ' ' + (x.client_id ? cname(x.client_id) || '' : '')) && x.date <= today()), ownVal = own.reduce((a, x) => a + masPrice(x, mpr, true), 0), ownSal = ownVal * FIN_MAS_SHARE;
   const PIL = (pr.data && pr.data.value) || {}, pilN = (pv.data || []).length, pilRev = PIL[FIN.salM] != null ? Number(PIL[FIN.salM]) : null, pilSal = pilRev != null ? pilRev * 0.5 : null;
   const lines = ln.data || [], ids = lines.map(l => l.id);
   const vals = ids.length ? (await sb.from('fin_values').select('line_id,y,m,amount').in('line_id', ids).in('y', [Y, PY])).data || [] : [];
@@ -1125,15 +1128,17 @@ async function finSalary() {
     if (rate && (Number(rate.per_hour) || Number(rate.per_visit))) { perH = Number(rate.per_hour || 0); sum = h * perH + v * Number(rate.per_visit || 0); how = `ставка от ${fmt(rate.valid_from)}${Number(rate.per_visit) ? ` + ${money(rate.per_visit)}/посещение` : ''}`; }
     else if (pPaid && ph) { perH = pPaid / ph; sum = h * perH; how = `по ${FIN_MON[PM - 1]}: ${fnum(pPaid)} € ÷ ${fnum(ph)} ч`; }
     else how = 'няма ставка';
+    { const set = paid(main1, Y, M); if (set != null) { how = `определена от теб (по ставка ${sum != null ? fnum(Math.round(sum)) + ' €' : '—'})`; sum = set; perH = h ? set / h : perH; } }
     rows.push({ name, hg: r.hours_group, hs: r.hours_solo, h, vg: r.visits_group, vs: r.visits_solo, perH, how, sum, extra: SAL_LINES[name].slice(1).map(n => [n, paid(n, Y, M), paid(n, PY, PM)]), paidNow: sumPaid(SAL_LINES[name], Y, M) });
   }
   const mRest = Math.max(0, ms.rev - (fx['Масажно'] || 0)), mSal = mRest * FIN_MAS_SHARE;
-  const tot = rows.reduce((a, r) => a + (r.sum || 0), 0) + mSal + (pilSal || 0);
+  const tot = rows.reduce((a, r) => a + (r.sum || 0), 0) + mSal + (pilSal || 0) + ownSal;
   const cell = v => v == null ? '<span class="mute">—</span>' : fnum(v);
   const t1 = `<table class="fin"><thead><tr><th class="fxl">Служител</th><th class="fxn">Групови ч</th><th class="fxn">Индив. ч</th><th class="fxn">Общо ч</th><th class="fxn">Посещения</th><th class="fxn">€ / час</th><th class="fxl">Как е определена ставката</th><th class="fxn">Заплата</th><th class="fxn">Въведено във Финанси</th></tr></thead><tbody>
     ${rows.map(r => `<tr><td class="fxl"><b>${esc(r.name)}</b></td><td class="fxn">${fnum(r.hg)}</td><td class="fxn">${fnum(r.hs)}</td><td class="fxn"><b>${fnum(r.h)}</b></td><td class="fxn">${fnum(r.vg)} + ${fnum(r.vs)}</td><td class="fxn">${r.perH != null ? r.perH.toFixed(2).replace('.', ',') : '—'}</td><td class="fxl mute">${esc(r.how)}</td><td class="fxn"><b>${r.sum != null ? fnum(Math.round(r.sum)) + ' €' : '—'}</b></td><td class="fxn">${cell(r.paidNow)}</td></tr>
       ${r.extra.map(([n, cur, pr]) => /пилатес/.test(n) ? `<tr><td class="fxl" style="padding-left:18px">+ пилатес</td><td colspan="2" class="fxn mute">${pilN} посещения</td><td></td><td></td><td class="fxn">50%</td><td class="fxl"><span class="mute">приход от пилатес</span> <input id="pil-rev" type="number" min="0" step="1" style="width:90px" placeholder="€" value="${pilRev != null ? pilRev : ''}"> <button class="sm" data-act="finpilrev">Запази</button> <span class="mute">× 50%</span></td><td class="fxn"><b>${pilSal != null ? fnum(Math.round(pilSal)) + ' €' : '—'}</b></td><td class="fxn">${cell(cur)}</td></tr>` : `<tr><td class="fxl mute" style="padding-left:18px">+ ${esc(n.split('—')[1].trim())}</td><td colspan="6" class="fxl mute">отделно, по Финанси${pr != null ? ` (${FIN_MON[PM - 1]}: ${fnum(pr)} €)` : ''}</td><td class="fxn">${cur != null ? fnum(cur) + ' €' : '<span class="mute">—</span>'}</td><td class="fxn">${cell(cur)}</td></tr>`).join('')}`).join('')}
     <tr><td class="fxl"><b>Христо Дивери</b> <span class="mute">масажист</span></td><td colspan="2" class="fxn mute">${ms.n} масажа</td><td class="fxn"></td><td class="fxn"></td><td class="fxn">40%</td><td class="fxl mute">40% от прихода ${fnum(ms.rev)} € = ${fnum(Math.round(ms.rev * 0.4))} € − 40% от разходите ${fnum(fx['Масажно'] || 0)} € = ${fnum(Math.round((fx['Масажно'] || 0) * 0.4))} € (останалите 60% от разходите са твои)</td><td class="fxn"><b>${fnum(Math.round(mSal))} €</b></td><td class="fxn mute">смята се в листа „Масажно“</td></tr>
+    <tr><td class="fxl" style="padding-left:18px">+ масажите на собственика</td><td colspan="2" class="fxn mute">${own.length} масажа</td><td></td><td></td><td class="fxn">40%</td><td class="fxl mute">${own.map(x => fmt(x.date).slice(0, 5)).join(', ') || '—'} · ${fnum(ownVal)} € по ценоразпис × 40% · отделно, не се броят като масажи и приход</td><td class="fxn"><b>${fnum(Math.round(ownSal))} €</b></td><td class="fxn mute">плащаш ти</td></tr>
     <tr class="fxs"><td class="fxl"><b>Общо</b></td><td colspan="6"></td><td class="fxn"><b>${fnum(Math.round(tot))} €</b></td><td></td></tr></tbody></table>`;
   main.innerHTML = `<div class="row" style="margin-bottom:12px"><b style="font-size:18px">Финанси · Заплати</b><span class="mute">как се формира заплатата за ${FIN_MON[M - 1]} ${Y}</span><span class="sp"></span><input type="month" id="sal-m" value="${FIN.salM}"></div>${tabs}
     <div class="card fin-wrap">${t1}</div>
@@ -4190,8 +4195,8 @@ async function loadCashCard() {
 const MAS_FROM = '2026-12-01'; /* парите в брой от масажи се броят от 01.12 — до 30.11 сметката с масажиста е приключена (потвърдено от собственика) */
 /* цена на масаж като в SimplyBook: цяло тяло 60 мин — 40/45 €, 90 мин — 55/60 €; частичен 30 мин — 25/30 € */
 const MAS60 = { 'Класически масаж - цяло тяло': 40, 'Дълбокотъканен масаж - цяло тяло': 45 };
-function masPrice(x, pr) {
-  if (/aksel\s*r[yu]+stem|аксел\s*рюстем/i.test((x.guest_name || '') + ' ' + (x.client_id ? cname(x.client_id) || '' : ''))) return 0; /* посещенията на собственика не са приход */
+function masPrice(x, pr, raw) {
+  if (!raw && /aksel\s*r[yu]+stem|аксел\s*рюстем/i.test((x.guest_name || '') + ' ' + (x.client_id ? cname(x.client_id) || '' : ''))) return 0; /* посещенията на собственика не са приход */
   if (x.start_time && x.end_time && MAS60[x.service] != null) { const m = (+x.end_time.slice(0, 2) * 60 + +x.end_time.slice(3, 5)) - (+x.start_time.slice(0, 2) * 60 + +x.start_time.slice(3, 5)); if (m > 0 && m <= 60) return MAS60[x.service]; }
   return pr[x.service] || 0;
 }
