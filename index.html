@@ -1281,6 +1281,7 @@ function kpiSub() {
   const m = $('#main'); if (!m || S.tab !== 'kpi' || document.getElementById('ksub')) return;
   m.insertAdjacentHTML('afterbegin', `<div class="seg" id="ksub" style="margin-bottom:12px">${[['kpi', 'KPI'], ['mas', 'Масажи'], ['rep', 'Отчети · Заплати']].map(([k, l]) => `<button class="${(D.ksub || 'kpi') === k ? 'on' : ''}" data-act="ksub" data-k="${k}">${l}</button>`).join('')}</div>`);
 }
+function kMonths() { const a = [], n = new Date(); for (let d = new Date(2026, 5, 1); d <= n; d = new Date(d.getFullYear(), d.getMonth() + 1, 1)) a.push(ymd(d)); return a.reverse(); }
 async function kpiView() {
   if (!S.owner) { S.tab = 'week'; return renderStaff(); }
   if (D.ksub === 'rep') { await reportsView(); return kpiSub(); }
@@ -1343,13 +1344,18 @@ async function kpiOwner() {
     ${L === 'all' ? `<br>По обекти: <b>Боян Петров</b> ${sgn(byLoc['Боян Петров'].p)}%, <b>Лерин</b> ${sgn(byLoc['Лерин'].p)}%.` : ''}
     <br>Отказват се <b>${lost.length}</b> клиента${L === 'all' ? ` (Боян Петров ${lostBy('Боян Петров')}, Лерин ${lostBy('Лерин')})` : ''}; ${back.length} са нови или върнали се. Нетно: <b style="color:var(--${back.length - lost.length >= 0 ? 'ok' : 'bad'})">${sgn(back.length - lost.length)}</b>.</div></div>`;
   const kpiB = (l, v, sub) => `<div class="kpi"><div class="kl">${l}</div><div class="kv">${v}</div><div class="ks">${sub || '&nbsp;'}</div></div>`;
-  const mStart = ymd(new Date(new Date().getFullYear(), new Date().getMonth(), 1)), EA = await loadEarned();
+  const curM = ymd(new Date(new Date().getFullYear(), new Date().getMonth(), 1)); D.kmon = D.kmon || curM;
+  const mStart = D.kmon, isCur = mStart === curM, mEndD = new Date(+mStart.slice(0, 4), +mStart.slice(5, 7), 0), mEnd = isCur ? today() : ymd(mEndD), EA = await loadEarned();
+  const mLbl = isCur ? 'този месец' : ['януари', 'февруари', 'март', 'април', 'май', 'юни', 'юли', 'август', 'септември', 'октомври', 'ноември', 'декември'][+mStart.slice(5, 7) - 1];
+  const { data: obp } = await sb.from('payments').select('client_id,amount').eq('method', 'Начално салдо').gte('date', mStart).lte('date', ymd(mEndD)).limit(5000);
+  const obM = (obp || []).filter(p => locs.includes((S.clients.find(c => c.id === p.client_id) || {}).location)).reduce((a, p) => a + Number(p.amount || 0), 0);
+  const mVis = (trM.data || []).filter(r => r.period === mStart && inL(r)).reduce((a, r) => a + r.visits, 0), pmS = ymd(new Date(+mStart.slice(0, 4), +mStart.slice(5, 7) - 2, 1)), pVis = (trM.data || []).filter(r => r.period === pmS && inL(r)).reduce((a, r) => a + r.visits, 0);
   const earnM = locs.reduce((a, l) => a + ((EA[l] || {})[mStart] || 0), 0);
-  const sold = (S.pstat || []).filter(p => p.start_date >= mStart && p.start_date <= today() && locs.includes((S.clients.find(c => c.id === p.client_id) || {}).location));
+  const sold = (S.pstat || []).filter(p => p.start_date >= mStart && p.start_date <= mEnd && locs.includes((S.clients.find(c => c.id === p.client_id) || {}).location));
   const soldM = sold.reduce((a, p) => a + Number(p.price || 0), 0), soldN = sold.length;
   const kpiT = (l, v, sub, tip) => `<div class="kpi" title="${esc(tip)}"><div class="kl">${l} <span class="mute" style="font-size:11px">ⓘ</span></div><div class="kv">${v}</div><div class="ks">${sub}</div></div>`;
-  const payM = rc && rc.month === mStart ? Number(rc.amount || 0) : 0;
-  const top = `<div class="kpis">${kpiB('Посещения', v4, `${sgn(vPct)}% · 4 седмици`)}${kpiB('Активни клиенти', active.length, `${sgn(active.length - prevActive.length)} срещу предишните 4 седм.`)}${kpiB('Спрели', lost.length, `${churnPct}% от ходилите`)}${kpiT('Плащания', eur(payM), 'влезли пари този месец', 'Всички плащания от клиенти през месеца (в брой, карта, банка).')}${kpiT('Абонаменти', eur(soldM), soldN + ' започнали този месец' + (mStart === '2026-11-01' ? ' · преходен месец' : ''), 'Сумата на абонаментите, започнали през месеца (нови и подновени).' + (mStart === '2026-11-01' ? ' Ноември е преходен: тук влизат и всички абонаменти, прехвърлени при старта на приложението на 2.11.' : ''))}${kpiT('Изработено', eur(earnM), 'проведени тренировки този месец', 'Стойността на проведените тренировки: по абонамент = цена ÷ брой посещения; еднократно = таксата; Open Gym = цената, разпределена по дни.')}</div>`;
+  const rcM = rvr.find(r => r.month === mStart), payM = rcM ? Number(rcM.amount || 0) : 0; void obM;
+  const top = `<div class="kpis">${isCur ? kpiB('Посещения', v4, `${sgn(vPct)}% · 4 седмици`) : kpiB('Посещения', mVis, `${sgn(pct(mVis, pVis))}% спрямо предходния месец (${pVis})`)}${kpiB('Активни клиенти', active.length, `${sgn(active.length - prevActive.length)} срещу предишните 4 седм.`)}${kpiB('Спрели', lost.length, `${churnPct}% от ходилите`)}${kpiT('Плащания', eur(payM), 'влезли пари · ' + mLbl, 'Всички плащания от клиенти през месеца (в брой, карта, банка).')}${kpiT('Абонаменти', eur(soldM), soldN + ' започнали · ' + mLbl + (mStart === '2026-11-01' ? ' · преходен месец' : ''), 'Сумата на абонаментите, започнали през месеца (нови и подновени).' + (mStart === '2026-11-01' ? ' Ноември е преходен: тук влизат и всички абонаменти, прехвърлени при старта на приложението на 2.11.' : ''))}${kpiT('Изработено', eur(earnM), 'проведени тренировки · ' + mLbl + (mStart < '2026-11-01' ? ' · непълно (абонаментите отпреди приложението нямат цени)' : ''), 'Стойността на проведените тренировки: по абонамент = цена ÷ брой посещения; еднократно = таксата; Open Gym = цената, разпределена по дни.')}</div>`;
   const crack = `<h3>Къде се пропукваме</h3><div class="cracks">${cards.map(c => `<div class="crack ${c.l}"><div class="ct">${c.t}</div><div class="cv">${c.v}</div><div class="cd">${c.d}</div>${c.a ? `<div class="ca">→ ${c.a}</div>` : ''}</div>`).join('')}</div>`;
   // графика
   const trD = D.ktr === 'week' ? trW.data : trM.data;
@@ -1374,8 +1380,9 @@ async function kpiOwner() {
     ${cur[1].length > 40 ? `<div class="mute" style="margin-top:6px">Показани са първите 40 от ${cur[1].length}.</div>` : ''}</div>`;
   const more = `<details class="card" style="margin-bottom:14px"><summary style="cursor:pointer;font-weight:600">Още показатели · най-заети часове, честота, източник</summary>${heatGrid(ht.data || [])}${freqBlock(kc, locs)}${sourcesBlock(sr.data)}</details>`;
   $('#main').innerHTML = `<div class="row" style="margin-bottom:12px;flex-wrap:wrap"><b style="font-size:18px">KPI</b><span class="sp"></span>
-    <div class="seg">${KLOCS.map(([k, l]) => `<button class="${L === k ? 'on' : ''}" data-act="kloc" data-l="${k}">${l}</button>`).join('')}</div></div>
+    <select id="kmon" style="margin-right:8px">${kMonths().map(m => `<option value="${m}" ${m === D.kmon ? 'selected' : ''}>${['Януари', 'Февруари', 'Март', 'Април', 'Май', 'Юни', 'Юли', 'Август', 'Септември', 'Октомври', 'Ноември', 'Декември'][+m.slice(5, 7) - 1]} ${m.slice(0, 4)}</option>`).join('')}</select><div class="seg">${KLOCS.map(([k, l]) => `<button class="${L === k ? 'on' : ''}" data-act="kloc" data-l="${k}">${l}</button>`).join('')}</div></div>
     ${top}${crack}${charts}${whyB}${list}${trainers}${more}`;
+  const km = $('#kmon'); if (km) km.onchange = e => { D.kmon = e.target.value; kpiView(); };
   kpiSub();
 }
 
