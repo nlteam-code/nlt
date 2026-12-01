@@ -4679,12 +4679,24 @@ async function pwSave() {
   if (cid || sid) {
     const r = await sb.functions.invoke('set-password', { body: { client_id: cid || undefined, staff_id: sid || undefined, password: a } });
     let msg = r.data?.error; if (r.error && !msg) { try { msg = (await r.error.context.json()).error; } catch (e) { msg = r.error.message; } }
-    if (msg) error = { message: msg }; created = !!r.data?.created;
+    if (msg) error = { message: msg }; created = !!r.data?.created; if (created && cid) D.newProf = { ...r.data, pw: a };
     if (!error && created) { const L = sid ? S.staff : S.clients, row = L.find(z => z.id === (cid || sid)); if (row) row.user_id = row.user_id || 'set'; }
   } else ({ error } = uid ? await sb.rpc('admin_set_password', { p_user: uid, p_password: a }) : await sb.auth.updateUser({ password: a }));
   if (error) return toast(/same|different/i.test(error.message || '') ? 'Новата парола трябва да е различна от старата.' : 'Не се смени: ' + (error.message || ''));
   if (document.getElementById('c-sheet')) closeSheet(); else modal.close();
   toast(created ? 'Профилът е създаден с паролата ✓' : 'Паролата е сменена ✓');
+  if (created && D.newProf) { const n = D.newProf; D.newProf = null; vbOffer(n); }
+}
+/* след активиране на профил: Viber съобщение до клиента (отваря чата с готов текст; текстът е и в клипборда) */
+const vbPhone = p => { let d = String(p || '').replace(/[^\d+]/g, ''); if (d.startsWith('00')) d = '+' + d.slice(2); else if (d.startsWith('0')) d = '+359' + d.slice(1); else if (/^359/.test(d)) d = '+' + d; return /^\+\d{9,14}$/.test(d) ? d : ''; };
+const vbText = n => `Здравей, ${String(n.name || '').split(' ')[0]}! 👋 Активирахме профила ти в приложението на NLT: https://app.newleveltraining.bg\nИмейл: ${n.email}\nПарола: ${n.pw}\nСлед като влезеш, можеш да смениш паролата от профила си. Там записваш тренировките си и виждаш абонамента си. Поздрави, NLT`;
+function vbOffer(n) {
+  const ph = vbPhone(n.phone); D.vbMsg = { ph, t: vbText(n) };
+  modal.show(`<h3>Профилът на ${esc(n.name)} е активиран</h3>
+    <div class="mute" style="margin:6px 0 10px">${n.mailed ? `✓ Изпратен е имейл до ${esc(n.email)} с данните за вход.` : `⚠ Имейлът не се изпрати${n.email ? ' до ' + esc(n.email) : ''}.`}</div>
+    <div style="white-space:pre-wrap;background:var(--card2,#22252b);padding:10px;border-radius:10px;font-size:13px">${esc(D.vbMsg.t)}</div>
+    <div class="row" style="margin-top:12px;gap:8px">${ph ? `<button class="pri" data-act="vbsend">Изпрати във Viber (${esc(n.phone)})</button>` : '<span class="mute">Няма валиден телефон в профила — Viber не може да се изпрати.</span>'}<button data-act="vbclose">Затвори</button></div>
+    <div class="mute" style="font-size:12px;margin-top:6px">Отваря се Viber с готовия текст (копиран е и в клипборда) — натисни „Изпрати“.</div>`);
 }
 /* един групов час на ден: ако клиентът вече е записан тази дата, може само да смени часа */
 const cDayTaken = d => (C.bookings || []).some(b => b.sessions && b.sessions.date === d && b.sessions.kind === 'group' && !b.sessions.cancelled);
@@ -5477,6 +5489,8 @@ document.addEventListener('click', async e => {
       case 'bonloy': { const on = !RW.bcfg?.loyalty; if (on && !confirm('Да се включи ли лоялността? Клиентите с 3 абонамента подред ще получават −10% автоматично.')) { el.checked = false; break; } const { error } = await sb.from('settings').upsert({ key: 'bonus', value: { ...(RW.bcfg || {}), loyalty: on } }); if (error) return fail(error, 'Не се записа'); toast(on ? 'Лоялността е включена' : 'Лоялността е изключена'); rewardsView(); break; }
       case 'bonpick': { if (S.previewClient) return toast('Само преглед.'); const { error } = await sb.rpc('choose_bonus', { p_id: +el.dataset.id, p_reward: el.dataset.r }); if (error) return fail(error, 'Не се записа'); toast('Избрано'); clientApp(); break; }
       case 'cinvall': inviteAll(); break;
+      case 'vbsend': { const m = D.vbMsg || {}; try { await navigator.clipboard.writeText(m.t); } catch (e) {} location.href = `viber://chat?number=${encodeURIComponent(m.ph)}&draft=${encodeURIComponent(m.t)}`; modal.close(); toast('Отвори се Viber — натисни „Изпрати“'); break; }
+      case 'vbclose': modal.close(); break;
       case 'cinv1': { const c = S.clients.find(x => String(x.id) === el.dataset.id); if (!c || !c.email) break; el.disabled = true; if (await sendInvite(c.email)) { D.inv1[c.email.trim().toLowerCase()] = 1; } drawNoProfCard(); break; }
       case 'cinvstop': D.invStop = true; break;
       case 'cemails': {
