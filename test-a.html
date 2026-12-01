@@ -1128,6 +1128,7 @@ async function finSalary() {
     if (rate && (Number(rate.per_hour) || Number(rate.per_visit))) { perH = Number(rate.per_hour || 0); sum = h * perH + v * Number(rate.per_visit || 0); how = `ставка от ${fmt(rate.valid_from)}${Number(rate.per_visit) ? ` + ${money(rate.per_visit)}/посещение` : ''}`; }
     else if (pPaid && ph) { perH = pPaid / ph; sum = h * perH; how = `по ${FIN_MON[PM - 1]}: ${fnum(pPaid)} € ÷ ${fnum(ph)} ч`; }
     else how = 'няма ставка';
+    { const set = paid(main1, Y, M); if (set != null) { how = `определена от теб (по ставка ${sum != null ? fnum(Math.round(sum)) + ' €' : '—'})`; sum = set; perH = h ? set / h : perH; } }
     rows.push({ name, hg: r.hours_group, hs: r.hours_solo, h, vg: r.visits_group, vs: r.visits_solo, perH, how, sum, extra: SAL_LINES[name].slice(1).map(n => [n, paid(n, Y, M), paid(n, PY, PM)]), paidNow: sumPaid(SAL_LINES[name], Y, M) });
   }
   const mRest = Math.max(0, ms.rev - (fx['Масажно'] || 0)), mSal = mRest * FIN_MAS_SHARE;
