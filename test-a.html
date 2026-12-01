@@ -3455,6 +3455,18 @@ const EN = {
   'Понеделник': 'Monday', 'Вторник': 'Tuesday', 'Сряда': 'Wednesday', 'Четвъртък': 'Thursday', 'Петък': 'Friday', 'Събота': 'Saturday', 'Неделя': 'Sunday',
   'Пн': 'Mon', 'Вт': 'Tue', 'Ср': 'Wed', 'Чт': 'Thu', 'Пт': 'Fri', 'Сб': 'Sat', 'Нд': 'Sun', 'ПН': 'MON', 'ВТ': 'TUE', 'СР': 'WED', 'ЧТ': 'THU', 'ПТ': 'FRI', 'СБ': 'SAT', 'НД': 'SUN',
   'ЯНУ': 'JAN', 'ФЕВ': 'FEB', 'МАР': 'MAR', 'АПР': 'APR', 'МАЙ': 'MAY', 'ЮНИ': 'JUN', 'ЮЛИ': 'JUL', 'АВГ': 'AUG', 'СЕП': 'SEP', 'ОКТ': 'OCT', 'НОЕ': 'NOV', 'ДЕК': 'DEC',
+  'Прогрес и здравни данни': 'Progress and health data', '· плъзни ›': '· swipe ›', 'плъзни ›': 'swipe ›', 'БГ': 'BG',
+  'В този раздел записваш тегло, обиколки, отговори на въпросник за хранене, сън и стрес, седмичен чек-ин и снимки. Това са данни за здравето и се използват само с отделното съгласие, което даваш в самия раздел.': 'In this section you log weight, measurements, answers to a questionnaire on nutrition, sleep and stress, a weekly check-in and photos. This is health data and is used only with the separate consent you give in the section itself.',
+  'Интензивна терапия за дълбоките мускулни слоеве. Подходящ за спортисти, активно трениращи и хора с хронично мускулно напрежение. Подобрява подвижността, намалява болката и ускорява възстановяването след натоварване.': 'Intensive therapy for the deep muscle layers. Suitable for athletes, active people and people with chronic muscle tension. Improves mobility, reduces pain and speeds up recovery after exertion.',
+  'Нежна и отпускаща техника, която подобрява кръвообращението, освобождава ума от стреса и възстановява тонуса на тялото. Перфектен след натоварен ден или седмица.': 'A gentle, relaxing technique that improves circulation, frees the mind from stress and restores the body’s tone. Perfect after a busy day or week.',
+  '„Болката в адукторите ми изчезна.“': '“The pain in my adductors is gone.”', '„Масажът след състезание ускори възстановяването ми значително.“': '“The post-race massage sped up my recovery a lot.”',
+  '„Напрежението в рамото намаля значително и мускулите се отпуснаха.“': '“The tension in my shoulder eased a lot and the muscles relaxed.”', '„Вратът ми е много по-подвижен и без напрежение.“': '“My neck is much more mobile and free of tension.”',
+  '„След масажа усещам гърба си значително по-лек и раздвижен.“': '“After the massage my back feels much lighter and looser.”', '„След масажа сънят ми се подобри осезаемо. Отдавна не бях спал толкова добре.“': '“After the massage my sleep improved noticeably. I hadn’t slept this well in a long time.”',
+  '„Напрежението в цялото тяло изчезна. Тръгнах си с напълно различно усещане за движение.“': '“The tension in my whole body disappeared. I left with a completely different feeling of movement.”', '„Болките в кръста отшумяха и отново се движа свободно, без скованост.“': '“My lower back pain faded and I move freely again, without stiffness.”',
+  '„Масажът е важна част от подготовката ми за HYROX. Тялото ми се възстановява по-бързо между тежките тренировки.“': '“Massage is an important part of my HYROX preparation. My body recovers faster between hard sessions.”',
+  '„Масажът е неизменна част от подготовката ми за бягане. Краката ми остават свежи и леки, възстановявам се по-бързо след интензивните натоварвания и мога да тренирам в пълен обем без усещане за претоварване.“': '“Massage is a constant part of my running preparation. My legs stay fresh and light, I recover faster after intense sessions and can train at full volume without feeling overloaded.”',
+  '„Чувствам се значително по-добре след терапията.“': '“I feel much better after the therapy.”', '„Посетихме студиото двамата и останахме изключително доволни от резултата.“': '“The two of us visited the studio and were extremely happy with the result.”',
+  '„След масажа се чувствам отлично. Тялото ми е отпуснато и леко.“': '“I feel great after the massage. My body is relaxed and light.”',
   'Седмичен график': 'Weekly schedule', 'Записани до неделя': 'Booked until Sunday', 'тази седмица': 'this week', 'Обади се': 'Call', 'Навигация': 'Directions', 'Уебсайт': 'Website'
 };
 const EN_WD = { 'понеделник': 'Monday', 'вторник': 'Tuesday', 'сряда': 'Wednesday', 'четвъртък': 'Thursday', 'петък': 'Friday', 'събота': 'Saturday', 'неделя': 'Sunday' };
@@ -3469,7 +3481,7 @@ const EN_RX = [
   [/^Заявката ти от (.+) е получена\.(.*)$/, (m, d, r) => `Your request from ${d} was received.${tr(r) === r && r.trim() ? ' ' + r : ' ' + tr(r.trim())}`],
   [/^остава(т)? (\d+) посещени[ея], изтича след (\d+) дни\.?$/i, (m, p, n, d) => `${n} visit${n === '1' ? '' : 's'} left, expires in ${d} days.`],
   [/^Остава(т)? (\d+) посещени[ея]$/i, (m, p, n) => `${n} visit${n === '1' ? '' : 's'} left`], [/^Абонаментът изтича след (\d+) (дни|ден)$/, (m, n) => `Your membership expires in ${n} day${n === '1' ? '' : 's'}`],
-  [/^изтича след (\d+) дни$/, 'expires in $1 days'], [/^(\d+)\/(\d+) дни тази седмица$/, '$1/$2 days this week']
+  [/^изтича след (\d+) дни$/, 'expires in $1 days'], [/^Още (\d+) час(а)? по-нататък ▾$/, (m, n) => `${n} more session${n === '1' ? '' : 's'} later ▾`], [/^(.+) ·$/, (m, a) => tr(a) + ' ·'], [/^(\d+)\/(\d+) дни тази седмица$/, '$1/$2 days this week']
 ];
 function trWords(s) {
   return s.replace(/(понеделник|вторник|сряда|четвъртък|петък|събота|неделя)/gi, w => { const e = EN_WD[w.toLowerCase()]; return e; })

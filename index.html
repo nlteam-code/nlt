@@ -3384,6 +3384,124 @@ function gcalSub() {
     </div><p class="mute" style="font-size:12px;margin-top:10px">Линкът е личен — не го споделяй.</p>`;
   if (isC) cSheet(html); else modal.show(`<div>${html}</div>`);
 }
+/* ── Английски език за клиентското приложение (превод при показване) ── */
+const LANG_KEY = 'nlt-lang';
+let LANG = (() => { try { return localStorage.getItem(LANG_KEY) || 'bg'; } catch (e) { return 'bg'; } })();
+const EN = {
+  'Начало': 'Home', 'График': 'Schedule', 'Масаж': 'Massage', 'Абонамент': 'Membership', 'Хранене': 'Nutrition', 'Прогрес': 'Progress',
+  'Следваща тренировка': 'Next workout', 'СЛЕДВАЩА ТРЕНИРОВКА': 'NEXT WORKOUT', 'Няма записан час': 'No booked session', 'Запиши се': 'Book now', 'Запиши': 'Book', 'Запиши ме': 'Book me',
+  'Добро утро': 'Good morning', 'Добър ден': 'Good afternoon', 'Добър вечер': 'Good evening', 'Добра нощ': 'Good night',
+  'Днес': 'Today', 'Утре': 'Tomorrow', 'днес': 'today', 'утре': 'tomorrow',
+  'Промяна': 'Change', 'Добави в календара': 'Add to calendar', 'Добави в Google Календар': 'Add to Google Calendar', 'Добави в iPhone / Apple календар': 'Add to iPhone / Apple Calendar',
+  'Всички в календара (.ics)': 'All in calendar (.ics)', 'Автоматично в Google Календар': 'Automatically in Google Calendar', 'Копирай линка (Outlook и др.)': 'Copy link (Outlook etc.)', 'Линкът е личен — не го споделяй.': 'The link is personal — do not share it.',
+  'Поднови ›': 'Renew ›', 'направени': 'done', 'остават': 'left', 'Остават': 'Left', 'Остава': 'Left', 'оставащи посещения': 'visits left', 'посещения': 'visits', 'тренировки': 'workouts',
+  'Изтича днес': 'Expires today', 'изтича днес': 'expires today', 'изтича след': 'expires in', 'Изтекли': 'Expired', 'изтекъл': 'expired', 'активен': 'active', 'текущ': 'current',
+  'Абонаментът изтича днес': 'Your membership expires today', 'Нямаш оставащи посещения': 'You have no visits left', 'Свържи се с клуба за подновяване.': 'Contact the club to renew.',
+  'Нямаш активен абонамент.': 'You have no active membership.', 'Свържи се с клуба, за да го подновиш.': 'Contact the club to renew it.', 'Свържи се с клуба.': 'Contact the club.',
+  'Моля, плати при следващото си посещение.': 'Please pay at your next visit.', 'Напомняне за плащане': 'Payment reminder', 'Дължиш': 'You owe', 'Всичко е платено': 'All paid', 'В кредит': 'In credit',
+  'Плащания и таксувания': 'Payments and charges', 'Баланс преди това': 'Previous balance', 'Плащане в брой': 'Cash payment', 'Плащане по банков път': 'Bank transfer payment', 'Плащане': 'Payment', 'Таксуване': 'Charge',
+  'Няма движения през последните 3 месеца.': 'No activity in the last 3 months.', 'Еднократно посещение': 'Single visit', 'Плащане на дължимо': 'Payment of balance due', 'Предишно задължение': 'Previous balance due',
+  'Предстоящи': 'Upcoming', 'Предходни': 'Past', 'Още': 'More', 'Моите тренировки': 'My workouts', 'Предишни посещения': 'Past visits', 'Нямаш записани часове.': 'You have no booked sessions.', 'Нямаш предстоящи тренировки.': 'You have no upcoming workouts.',
+  'Няма часове през следващите 7 дни.': 'No sessions in the next 7 days.', 'Още няма посещения.': 'No visits yet.', 'Няма посещения през последните 3 месеца.': 'No visits in the last 3 months.',
+  'Посещения · последните 3 месеца': 'Visits · last 3 months', 'Абонаменти · последните 3 месеца': 'Memberships · last 3 months',
+  'Услуги и цени': 'Services and prices', 'абонаменти, персонални тренировки, масажи': 'memberships, personal training, massages', 'Услуги': 'Services', 'Месечни абонаменти': 'Monthly memberships',
+  'В група': 'Group', 'в група': 'group', '1:1 коучинг': '1:1 coaching', 'на посещение': 'per visit', '€ / месец': '€ / month', 'Най-избиран': 'Most popular',
+  'Стартиращ': 'Starter', 'Ентусиаст': 'Enthusiast', 'Трансформация': 'Transformation', 'Консултация': 'Consultation', 'безплатна консултация': 'free consultation', 'Пробна тренировка': 'Trial workout', 'пробна тренировка': 'trial workout',
+  'За абонамент или въпроси — питай треньора си в залата.': 'For memberships or questions — ask your trainer at the gym.', 'Цените не се заредиха. Опитай пак по-късно.': 'Prices could not be loaded. Please try again later.',
+  'Тренировки': 'Workouts', 'Тренировка': 'Workout', 'Групова тренировка': 'Group workout', 'Персонална тренировка': 'Personal training', 'По дни': 'By day', 'Седмица': 'Week', 'График за седмицата': 'Weekly schedule',
+  'Избери ден': 'Choose a day', 'Друг ден': 'Another day', 'Няма групови часове тази седмица.': 'No group sessions this week.', 'Няма свободни часове този ден.': 'No free sessions on this day.', 'Няма часове за този ден.': 'No sessions on this day.',
+  'свободни': 'spots left', 'пълен': 'full', 'Пълен': 'Full', 'Записан': 'Booked', 'Записан си!': 'You are booked!', 'записан си': 'you are booked', 'Записано': 'Saved', 'Имаш час този ден': 'You have a session this day', 'вече имаш час този ден': 'you already have a session this day', 'вече имаш час': 'you already have a session',
+  'Потвърди записване': 'Confirm booking', 'Записване…': 'Booking…', 'Записването не успя': 'Booking failed', 'Записването не е достъпно': 'Booking is not available', 'След записването ще ти останат': 'After booking you will have left',
+  'За групов час е нужен активен групов абонамент.': 'A group session requires an active group membership.', 'За записване е нужен активен групов абонамент.': 'Booking requires an active group membership.',
+  'Откажи': 'Cancel', 'Отказ': 'Cancel', 'Отказът не успя': 'Cancellation failed', 'късен отказ': 'late cancellation', 'Затвори': 'Close', 'Назад': 'Back', 'Обратно': 'Back', 'Запази': 'Save', 'Редактирай': 'Edit', 'Изтрий': 'Delete', 'Скрий': 'Hide', 'Покажи': 'Show', 'Отвори': 'Open', 'Готово ✓': 'Done ✓',
+  'Зареждане…': 'Loading…', 'Зареждане на свободните часове…': 'Loading free slots…', 'Не се зареди': 'Could not load', 'Не се записа': 'Not saved', 'Само преглед.': 'Preview only.',
+  'Масажно студио': 'Massage studio', 'Масажно студио · Лерин': 'Massage studio · Lerin', 'Масаж · Лерин': 'Massage · Lerin', 'Масажи · само обект Лерин': 'Massages · Lerin location only', 'Само обект Лерин · плащане на място': 'Lerin location only · pay on site',
+  'Възстанови се с масаж': 'Recover with a massage', 'Запиши масаж': 'Book a massage', 'Запази масаж (Лерин)': 'Book a massage (Lerin)', 'Записан масаж': 'Booked massage', 'Избери масаж': 'Choose a massage', 'Потвърди масажа': 'Confirm massage',
+  'Масажът е записан!': 'Your massage is booked!', 'Масажът е отказан.': 'Your massage is cancelled.', 'Плащане на място · отказ до 4 ч. преди': 'Pay on site · cancel up to 4 h before', 'Отказ през приложението е възможен до 4 часа преди масажа.': 'You can cancel in the app up to 4 hours before the massage.',
+  'Остават по-малко от 4 часа — обади се в студиото.': 'Less than 4 hours left — call the studio.', 'Нашите терапии': 'Our therapies', 'Терапиите могат да се комбинират за по-добър ефект.': 'Therapies can be combined for a better effect.',
+  'Възстановяване. Релакс. Ново ниво на усещане.': 'Recovery. Relaxation. A new level of feeling.', 'Възстановяване и по-малко болка': 'Recovery and less pain',
+  'Всеки масаж се изпълнява с внимание, прецизност и индивидуален подход според нуждите ти. Плащане на място.': 'Every massage is done with care, precision and an individual approach to your needs. Payment on site.',
+  'Класически масаж': 'Classic massage', 'Класически масаж - цяло тяло': 'Classic massage – full body', 'Класически масаж - частичен': 'Classic massage – partial', 'Дълбокотъканен масаж': 'Deep tissue massage', 'Дълбокотъканен масаж - цяло тяло': 'Deep tissue massage – full body', 'Дълбокотъканен масаж - частичен': 'Deep tissue massage – partial', 'Терапия с вендузи': 'Cupping therapy',
+  'Стимулира кръвообращението и лимфния поток, отпуска мускулите и облекчава болки в гърба, врата и раменете.': 'Stimulates blood and lymph flow, relaxes the muscles and relieves pain in the back, neck and shoulders.',
+  'Какво казват клиентите ни': 'What our clients say', 'спортист': 'athlete', 'клиент': 'client', 'Запази в страницата на студиото': 'Book on the studio page',
+  'Ще ни оставиш ли ревю в Google?': 'Will you leave us a Google review?', 'Отнема 30 секунди и помага на повече хора да ни намерят. Благодарим ти!': 'It takes 30 seconds and helps more people find us. Thank you!', '★ Остави ревю': '★ Leave a review', 'По-късно': 'Later', 'Написах ревю': 'I wrote a review', 'Напиши ревю': 'Write a review',
+  'NLT Winter Challenge': 'NLT Winter Challenge', 'Запиши времето си и следи прогреса': 'Log your time and track your progress', 'Предизвикателство': 'Challenge',
+  'Прогрес · тегло': 'Progress · weight', 'Тегло': 'Weight', 'Цел': 'Goal', 'Моята цел': 'My goal', 'Добави първото си тегло и следи как се променя.': 'Add your first weight and track how it changes.', 'Притегли се днес': 'Weigh yourself today',
+  'Сутрин на гладно, след тоалетна, на същия кантар. Отнема 10 секунди.': 'In the morning on an empty stomach, after the toilet, on the same scale. Takes 10 seconds.', 'Браво! Утре сутрин пак на гладно.': 'Well done! Again tomorrow morning on an empty stomach.',
+  'Задай си цел — желано тегло →': 'Set a goal — target weight →', 'целта е постигната ✓': 'goal reached ✓', 'Въведи ›': 'Enter ›', 'кг': 'kg', 'Обиколки': 'Measurements',
+  'Хранителен план': 'Nutrition plan', 'Към момента нямате достъп до тази услуга': 'You currently do not have access to this service', 'За хранителен план се обърнете към вашия треньор.': 'For a nutrition plan, ask your trainer.', 'Предишни планове': 'Previous plans', 'Твоят режим': 'Your plan', 'План': 'Plan',
+  'Услугата все още не е активна': 'This service is not active yet', 'Скоро ще можеш да следиш теглото, измерванията и тестовете си тук.': 'Soon you will be able to track your weight, measurements and tests here.',
+  'Фактура': 'Invoice', 'Заяви фактура': 'Request an invoice', 'Заяви фактура за абонамента си — ще я получиш по имейл.': 'Request an invoice for your membership — you will receive it by email.', 'Как ще платиш?': 'How will you pay?', 'В брой': 'Cash', 'в брой': 'cash', 'По банков път': 'Bank transfer', 'по банков път': 'bank transfer',
+  'Избери как ще платиш.': 'Choose how you will pay.', 'Ще получиш фактурата по имейл.': 'You will receive the invoice by email.', 'Заявката за фактура е изпратена': 'Invoice request sent', 'Вече имаш изпратена заявка.': 'You have already sent a request.', 'Заявката не се изпрати': 'The request was not sent', 'Не се записа — пиши ни в Viber как ще платиш.': 'Not saved — message us on Viber how you will pay.', 'заявена': 'requested',
+  'Смени паролата': 'Change password', 'Изход': 'Log out', 'Политика за поверителност': 'Privacy policy', 'Изтрий профила ми': 'Delete my profile', 'Профил': 'Profile', 'Език': 'Language',
+  'Смяна на паролата': 'Change password', 'С новата парола влизаш с имейл и парола. Входът с код по имейл продължава да работи.': 'With the new password you log in with email and password. Logging in with an email code still works.',
+  'Нова парола (поне 8 знака)': 'New password (at least 8 characters)', 'Повтори паролата': 'Repeat the password', 'Покажи паролата': 'Show password', 'Запази паролата': 'Save password',
+  'Паролата е сменена ✓': 'Password changed ✓', 'Паролата трябва да е поне 8 знака.': 'The password must be at least 8 characters.', 'Двете пароли не съвпадат.': 'The two passwords do not match.', 'Новата парола трябва да е различна от старата.': 'The new password must be different from the old one.',
+  'Условия и съгласие': 'Terms and consent', 'Преди да влезеш в приложението, прочети условията и се подпиши.': 'Before entering the app, read the terms and sign.', 'Подпис (с пръст или мишка)': 'Signature (finger or mouse)', 'Изчисти подписа': 'Clear signature', 'Подписвам и продължавам': 'Sign and continue',
+  'Моля, подпиши се в полето.': 'Please sign in the box.', 'Отбележи, че приемаш условията.': 'Please confirm that you accept the terms.', 'Прочетох и приемам условията и обработването на личните ми данни, описано по-горе.': 'I have read and accept the terms and the processing of my personal data described above.',
+  'Съгласен/на съм': 'I agree', 'Три имена': 'Full name', 'Телефон': 'Phone', 'Телефонен номер': 'Phone number', 'Въведи име и фамилия.': 'Enter your first and last name.', 'Въведи телефон.': 'Enter a phone number.', 'Въведи валиден телефонен номер.': 'Enter a valid phone number.', 'Въведи валиден телефон, например +359 88 123 4567': 'Enter a valid phone, e.g. +359 88 123 4567',
+  'Въведи телефона си, за да можем да се свържем с теб при промяна в графика.': 'Enter your phone so we can contact you if the schedule changes.', 'Телефон за връзка (иска се само първия път и се запазва в профила ти)': 'Contact phone (asked only the first time and saved to your profile)',
+  'Правила на клуба': 'Club rules', 'Здравословно състояние': 'Health', 'Какви данни пазим': 'What data we keep', 'За какво ги ползваме': 'What we use it for', 'Кой има достъп': 'Who has access', 'Кой обработва данните': 'Who processes the data', 'Твоите права': 'Your rights',
+  'Декларирам, че нямам медицински противопоказания за физическа активност или ще уведомя треньора за такива преди тренировка.': 'I declare that I have no medical contraindications to physical activity, or I will tell my trainer about them before training.',
+  'Груповите тренировки се отказват според правилата на клуба. Масажите се отказват през приложението най-късно 4 часа преди часа; плащането за масаж е на място.': 'Group workouts are cancelled according to the club rules. Massages are cancelled in the app at least 4 hours before; massage payment is on site.',
+  'NLT Personal Training Club е администратор на твоите лични данни. За въпроси относно тях се обръщаш към клуба.': 'NLT Personal Training Club is the controller of your personal data. For questions about it, contact the club.',
+  'Можеш да изтриеш всичко по всяко време от „Профил“ → „Изтрий моите данни за прогрес“.': 'You can delete everything at any time from “Profile” → “Delete my progress data”.',
+  'Виждат ги само ти и треньорите и администраторите на NLT, за да следят напредъка ти и да коригират плана. Не се споделят с трети страни. Снимките се пазят в защитено хранилище.': 'Only you and NLT trainers and administrators see them, to follow your progress and adjust your plan. They are not shared with third parties. Photos are kept in secure storage.',
+  'здравни данни': 'health data', 'Горна част': 'Upper body', 'Долна част': 'Lower body', 'Горни крайници': 'Upper body', 'Долни крайници': 'Lower body', 'Кондиция': 'Conditioning', 'Групови тренировки': 'Group workouts',
+  'Боян Петров': 'Boyan Petrov', 'Лерин': 'Lerin', 'ул. Боян Петров 3': '3 Boyan Petrov St.', 'ул. Лерин 53': '53 Lerin St.', 'ж.к. Белите брези, ул. Лерин 53': '53 Lerin St., Belite Brezi', 'Масажно студио · ул. Лерин 53': 'Massage studio · 53 Lerin St.',
+  'Препоръчай приятел': 'Refer a friend', 'Награди': 'Rewards', 'Бонуси': 'Bonuses', 'Скоро ще можеш да събираш награди за своите тренировки.': 'Soon you will be able to collect rewards for your workouts.',
+  'Само преглед — записването е изключено.': 'Preview only — booking is disabled.', 'Само преглед — заявката е изключена.': 'Preview only — requests are disabled.', 'Само преглед — промените са изключени.': 'Preview only — changes are disabled.',
+  'Да откажа ли масажа на': 'Cancel the massage on', 'Избери дата и час.': 'Choose a date and time.', 'Час': 'Time', 'Дата': 'Date', 'Треньор': 'Trainer', 'Обект': 'Location', 'мин': 'min', 'ч': 'h',
+  'Понеделник': 'Monday', 'Вторник': 'Tuesday', 'Сряда': 'Wednesday', 'Четвъртък': 'Thursday', 'Петък': 'Friday', 'Събота': 'Saturday', 'Неделя': 'Sunday',
+  'Пн': 'Mon', 'Вт': 'Tue', 'Ср': 'Wed', 'Чт': 'Thu', 'Пт': 'Fri', 'Сб': 'Sat', 'Нд': 'Sun', 'ПН': 'MON', 'ВТ': 'TUE', 'СР': 'WED', 'ЧТ': 'THU', 'ПТ': 'FRI', 'СБ': 'SAT', 'НД': 'SUN',
+  'ЯНУ': 'JAN', 'ФЕВ': 'FEB', 'МАР': 'MAR', 'АПР': 'APR', 'МАЙ': 'MAY', 'ЮНИ': 'JUN', 'ЮЛИ': 'JUL', 'АВГ': 'AUG', 'СЕП': 'SEP', 'ОКТ': 'OCT', 'НОЕ': 'NOV', 'ДЕК': 'DEC',
+  'Седмичен график': 'Weekly schedule', 'Записани до неделя': 'Booked until Sunday', 'тази седмица': 'this week', 'Обади се': 'Call', 'Навигация': 'Directions', 'Уебсайт': 'Website'
+};
+const EN_WD = { 'понеделник': 'Monday', 'вторник': 'Tuesday', 'сряда': 'Wednesday', 'четвъртък': 'Thursday', 'петък': 'Friday', 'събота': 'Saturday', 'неделя': 'Sunday' };
+const EN_MO = { 'януари': 'January', 'февруари': 'February', 'март': 'March', 'април': 'April', 'май': 'May', 'юни': 'June', 'юли': 'July', 'август': 'August', 'септември': 'September', 'октомври': 'October', 'ноември': 'November', 'декември': 'December' };
+const enCap = (w, src) => src[0] === src[0].toUpperCase() ? w : w.toLowerCase().replace(/^./, c => c);
+const EN_RX = [
+  [/^(\d+) от (\d+) направени$/, '$1 of $2 done'], [/^остават (\d+) от (\d+)$/i, '$1 of $2 left'], [/^(\d+) от (\d+)$/, '$1 of $2'], [/^от (\d+) направени$/, 'of $1 done'], [/^от (\d+)$/, 'of $1'],
+  [/^до (\d{2}\/\d{2}\/\d{4})$/, 'until $1'], [/^до (.+)$/, 'until $1'], [/^(\d+) дни$/, '$1 days'], [/^(\d+) ден$/, '$1 day'], [/^(\d+) свободни$/, '$1 spots left'], [/^баланс (.+)$/, 'balance $1'],
+  [/^(\d+) тренировки в група$/, '$1 group workouts'], [/^(\d+) индивидуални тренировки$/, '$1 personal training sessions'], [/^(\d+) посещения в група - пакет двойки$/, '$1 group visits – couples package'], [/^(\d+) тренировки месечно$/, '$1 workouts per month'],
+  [/^(\d+) тренировки с NLT (.*)$/, '$1 workouts with NLT $2'], [/^(\d+) седмици$/, '$1 weeks'], [/^(\d+) предизвикателства$/, '$1 challenges'], [/^след (\d+) ч (\d+) мин$/, 'in $1 h $2 min'], [/^след (\d+) мин$/, 'in $1 min'], [/^след (\d+) ч$/, 'in $1 h'],
+  [/^(\d+) посещения$/, '$1 visits'], [/^1 посещение$/, '1 visit'], [/^(\d+) мин$/, '$1 min'], [/^(.+) в Google · виж отзивите ›$/, '$1 on Google · see reviews ›'], [/^\+ таксуване · − плащане · последните (\d+) месеца$/, '+ charge · − payment · last $1 months'],
+  [/^Заявката ти от (.+) е получена\.(.*)$/, (m, d, r) => `Your request from ${d} was received.${tr(r) === r && r.trim() ? ' ' + r : ' ' + tr(r.trim())}`],
+  [/^остава(т)? (\d+) посещени[ея], изтича след (\d+) дни\.?$/i, (m, p, n, d) => `${n} visit${n === '1' ? '' : 's'} left, expires in ${d} days.`],
+  [/^Остава(т)? (\d+) посещени[ея]$/i, (m, p, n) => `${n} visit${n === '1' ? '' : 's'} left`], [/^Абонаментът изтича след (\d+) (дни|ден)$/, (m, n) => `Your membership expires in ${n} day${n === '1' ? '' : 's'}`],
+  [/^изтича след (\d+) дни$/, 'expires in $1 days'], [/^(\d+)\/(\d+) дни тази седмица$/, '$1/$2 days this week']
+];
+function trWords(s) {
+  return s.replace(/(понеделник|вторник|сряда|четвъртък|петък|събота|неделя)/gi, w => { const e = EN_WD[w.toLowerCase()]; return e; })
+    .replace(/(\d+) (януари|февруари|март|април|май|юни|юли|август|септември|октомври|ноември|декември)/gi, (m, d, w) => `${d} ${EN_MO[w.toLowerCase()]}`);
+}
+function tr(s) {
+  if (!s) return s; const lead = s.match(/^\s*/)[0], tail = s.match(/\s*$/)[0], x = s.trim(); if (!x || !/[А-Яа-я]/.test(x)) return s;
+  if (EN[x] != null) return lead + EN[x] + tail;
+  const xp = x.replace(/[.,:!]+$/, ''); if (xp !== x && EN[xp] != null) return lead + EN[xp] + x.slice(xp.length) + tail;
+  for (const [re, to] of EN_RX) if (re.test(x)) return lead + x.replace(re, to) + tail;
+  if (x.includes(' · ')) return lead + x.split(' · ').map(p => tr(p)).join(' · ') + tail;
+  const w = trWords(x); if (w !== x) return lead + w.split(' · ').map(p => tr(p)).join(' · ') + tail;
+  return s;
+}
+let I18N_BUSY = false;
+function i18nApply(root) {
+  if (LANG !== 'en' || !document.body.classList.contains('cm') || I18N_BUSY) return;
+  I18N_BUSY = true;
+  try {
+    const w = document.createTreeWalker(root || document.body, NodeFilter.SHOW_TEXT); let n;
+    while ((n = w.nextNode())) { const v = n.nodeValue; if (/[А-Яа-я]/.test(v)) { const t = tr(v); if (t !== v) n.nodeValue = t; } }
+    (root || document.body).querySelectorAll('[placeholder],[title],[aria-label]').forEach(e => ['placeholder', 'title', 'aria-label'].forEach(a => { const v = e.getAttribute(a); if (v && /[А-Яа-я]/.test(v)) { const t = tr(v); if (t !== v) e.setAttribute(a, t); } }));
+  } finally { I18N_BUSY = false; }
+}
+let I18N_T = 0;
+const I18N_OBS = new MutationObserver(() => { if (LANG !== 'en' || I18N_BUSY) return; cancelAnimationFrame(I18N_T); I18N_T = requestAnimationFrame(() => i18nApply(document.body)); });
+I18N_OBS.observe(document.documentElement, { childList: true, subtree: true, characterData: true });
+{ const oc = window.confirm.bind(window), op = window.prompt.bind(window), oa = window.alert.bind(window);
+  const on = () => LANG === 'en' && document.body.classList.contains('cm');
+  window.confirm = m => oc(on() ? tr(String(m)) : m); window.prompt = (m, d) => op(on() ? tr(String(m)) : m, d); window.alert = m => oa(on() ? tr(String(m)) : m); }
+function setLang(l) { LANG = l === 'en' ? 'en' : 'bg'; try { localStorage.setItem(LANG_KEY, LANG); } catch (e) { } document.documentElement.lang = LANG; if (typeof renderClient === 'function' && document.body.classList.contains('cm')) { renderClient(); } }
+
 async function clientApp() {
   C.wk = null;
   const me = S.me.row, t = today(), to = ymd(addDays(new Date(), 28));
@@ -4420,6 +4538,7 @@ function clientLedger(c3) {
 function clientProfile() {
   const me = S.me.row;
   cSheet(`<div class="c-prof"><div class="c-av big">${esc((me.name || '?').trim()[0] || '?')}</div><b>${esc(me.name)}</b><span class="c-mute">${esc(me.email || '')}</span>${me.location ? `<span class="c-mute">${esc(me.location)}</span>` : ''}</div>
+    <div style="display:flex;gap:8px;align-items:center;justify-content:center;margin:4px 0 10px"><span class="c-mute" style="font-size:13px">${LANG === 'en' ? 'Language' : 'Език'}</span><button class="c-btn ${LANG === 'en' ? 'outline' : 'solid'}" style="min-height:36px;padding:0 14px" data-act="clang" data-l="bg">БГ</button><button class="c-btn ${LANG === 'en' ? 'solid' : 'outline'}" style="min-height:36px;padding:0 14px" data-act="clang" data-l="en">EN</button></div>
     <button class="c-btn outline wide" data-act="mypw">Смени паролата</button>
     <button class="c-btn outline wide" data-act="logout">Изход</button>
     <a class="c-btn plain wide" href="privacy.html" target="_blank" style="text-align:center;text-decoration:none">Политика за поверителност</a>
@@ -5208,6 +5327,7 @@ document.addEventListener('click', async e => {
       case 'cask': clientAsk(el.dataset.id); break;
       case 'csheetx': closeSheet(); break;
       case 'cprofile': clientProfile(); break;
+      case 'clang': setLang(el.dataset.l); break;
       case 'forgot': await doForgot(); break;
       case 'setpw': await doSetPw(); break;
       case 'cpreview': { const c = S.clients.find(x => x.id === el.dataset.id); modal.close(); S.previewClient = c; S.me = { role: 'client', row: c }; C.tab = 'home'; await clientApp(); break; }
