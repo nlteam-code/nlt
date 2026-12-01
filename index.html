@@ -4549,7 +4549,7 @@ async function fixLeads() {
 }
 async function loadWeekCard() {
   const el = document.getElementById('wkcard') || document.createElement('div'); if (!document.getElementById('wkcard') && !document.getElementById('chkcl')) return;
-  el.innerHTML = '<div class="card" style="margin-bottom:12px"><h2>Седмичен преглед</h2><div class="mute">Зареждане…</div></div>';
+  el.innerHTML = S.owner ? '<div class="card" style="margin-bottom:12px"><h2>Седмичен преглед</h2><div class="mute">Зареждане…</div></div>' : '';
   const myL = S.owner ? null : actLocs(S.me.row), inL = loc => !myL || myL.includes(loc);
   const t = today(), td = parse(t), mon = addDays(td, -((td.getDay() + 6) % 7)), pmon = addDays(mon, -7), dow = Math.round((td - mon) / 864e5);
   const [, , wb] = await Promise.all([loadVinfo(true), (async () => { S.pstat = await loadPstat(); await syncDiscounts(); await fixLeads(); })(),
@@ -4571,7 +4571,7 @@ async function loadWeekCard() {
   if (S.owner && document.getElementById('wkcard')) { const [a, b] = await Promise.all([masStats(ymd(mon), ymd(addDays(mon, 6))), masStats(ymd(pmon), ymd(addDays(pmon, dow)))]);
     masW = `<div class="row" style="align-items:stretch;gap:0;margin-bottom:6px">${masBar()}<div class="kpis" style="flex:1;margin:0">${kp('Масажи', a.n, `${b.n} миналата седмица ${g(a.n, b.n)}`)}${kp('Записани до неделя', a.plan, '')}${kp('Клиенти', a.cl, 'тази седмица')}${kp('Изработено', eur(a.rev), 'по ценоразпис')}</div></div>`; }
   if (!document.getElementById('wkcard') && !document.getElementById('chkcl')) return;
-  el.innerHTML = `<div class="card" style="margin-bottom:12px"><div class="row" style="margin-bottom:8px"><h2 style="margin:0">Седмичен преглед</h2><span class="mute">седмица от ${fmt(ymd(mon))} · спрямо същите дни миналата седмица · без пилатес</span></div>
+  if (S.owner) el.innerHTML = `<div class="card" style="margin-bottom:12px"><div class="row" style="margin-bottom:8px"><h2 style="margin:0">Седмичен преглед</h2><span class="mute">седмица от ${fmt(ymd(mon))} · спрямо същите дни миналата седмица · без пилатес</span></div>
     ${locs.map(l => `<div class="row" style="align-items:stretch;gap:0;margin-bottom:6px"><div style="width:16px;display:flex;align-items:center" title="${esc(l)}"><i style="display:inline-block;width:6px;height:100%;min-height:60px;border-radius:3px;background:${TRC[l]}"></i></div>
       <div class="kpis" style="flex:1;margin:0">${kp('Посещения', thisW(l), `${lastW(l)} миналата седмица ${g(thisW(l), lastW(l))}`)}${kp('Активни', byL('active', l), '')}${kp('Еднократни', byL('single', l), '')}${kp('За проверка', byL('check', l), 'виж най-долу')}</div></div>`).join('')}${masW}</div>`;
   /* „За проверка“ — най-долу; треньорите виждат само своите клиенти (тренирали при тях последните 5 седмици) */
