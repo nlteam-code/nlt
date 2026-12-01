@@ -1108,6 +1108,7 @@ async function finSalary() {
     sb.from('pay_rates').select('*').order('valid_from', { ascending: false }),
     sb.from('fin_lines').select('id,name').eq('cat', 'Заплати'), masStats(from, to), finMonthExp(Y, M)]);
   const [pv, pr] = await Promise.all([sb.from('bookings').select('id,sessions!inner(date,title)').eq('status', 'done').ilike('sessions.title', '%ilat%').gte('sessions.date', from).lte('sessions.date', to), sb.from('settings').select('value').eq('key', 'pilrev').maybeSingle()]);
+  const { data: okq } = await sb.from('settings').select('value').eq('key', 'salok').maybeSingle(); const OK = ((okq && okq.value) || {})[FIN.salM] || {};
   const { data: omRows } = await sb.from('massage_bookings').select('client_id,guest_name,date,start_time,end_time,service').eq('status', 'booked').gte('date', from).lte('date', to);
   const { data: msvc } = await sb.from('massage_services').select('name,price'); const mpr = Object.fromEntries((msvc || []).map(x => [x.name, Number(x.price || 0)]));
   const own = (omRows || []).filter(x => /aksel\s*r[yu]+stem|аксел\s*рюстем/i.test((x.guest_name || '') + ' ' + (x.client_id ? cname(x.client_id) || '' : '')) && x.date <= today()), ownVal = own.reduce((a, x) => a + masPrice(x, mpr, true), 0), ownSal = ownVal * FIN_MAS_SHARE;
@@ -1134,6 +1135,9 @@ async function finSalary() {
   const mRest = Math.max(0, ms.rev - (fx['Масажно'] || 0)), mSal = mRest * FIN_MAS_SHARE;
   const tot = rows.reduce((a, r) => a + (r.sum || 0), 0) + mSal + (pilSal || 0) + ownSal;
   const cell = v => v == null ? '<span class="mute">—</span>' : fnum(v);
+  FIN.salItems = rows.map(r => ({ k: r.name, parts: [[SAL_LINES[r.name][0], /Мартин/.test(r.name) ? 'Лерин' : 'Боян Петров', Math.round(r.sum || 0)]].concat(/Петя/.test(r.name) && pilSal != null ? [['Петя — пилатес', 'Боян Петров', Math.round(pilSal)]] : []) }))
+    .concat([{ k: 'Христо Дивери', parts: [['Христо — масажите на собственика', 'Общи', Math.round(ownSal)]] }]);
+  const okBox = k => { const it = FIN.salItems.find(x => x.k === k), tot = it.parts.reduce((a, p) => a + p[2], 0), a = OK[k]; const on = a != null, diff = on && Number(a) !== tot; return `<label class="row" style="gap:6px;cursor:pointer;justify-content:flex-end;white-space:nowrap"><input type="checkbox" data-act="finsalok" data-k="${esc(k)}" ${on ? 'checked' : ''} style="width:18px;height:18px"><span class="${on ? '' : 'mute'}">${on ? (diff ? `одобрено ${fnum(a)} € · <b style="color:#d9822b">сумата се промени</b>` : 'одобрено ✓') : 'одобри'}</span></label>`; };
   const t1 = `<table class="fin"><thead><tr><th class="fxl">Служител</th><th class="fxn">Групови ч</th><th class="fxn">Индив. ч</th><th class="fxn">Общо ч</th><th class="fxn">Посещения</th><th class="fxn">€ / час</th><th class="fxl">Как е определена ставката</th><th class="fxn">Заплата</th><th class="fxn">Въведено във Финанси</th></tr></thead><tbody>
     ${rows.map(r => `<tr><td class="fxl"><b>${esc(r.name)}</b></td><td class="fxn">${fnum(r.hg)}</td><td class="fxn">${fnum(r.hs)}</td><td class="fxn"><b>${fnum(r.h)}</b></td><td class="fxn">${fnum(r.vg)} + ${fnum(r.vs)}</td><td class="fxn">${r.perH != null ? r.perH.toFixed(2).replace('.', ',') : '—'}</td><td class="fxl mute">${esc(r.how)}</td><td class="fxn"><b>${r.sum != null ? fnum(Math.round(r.sum)) + ' €' : '—'}</b></td><td class="fxn">${cell(r.paidNow)}</td></tr>
       ${r.extra.map(([n, cur, pr]) => /пилатес/.test(n) ? `<tr><td class="fxl" style="padding-left:18px">+ пилатес</td><td colspan="2" class="fxn mute">${pilN} посещения</td><td></td><td></td><td class="fxn">50%</td><td class="fxl"><span class="mute">приход от пилатес</span> <input id="pil-rev" type="number" min="0" step="1" style="width:90px" placeholder="€" value="${pilRev != null ? pilRev : ''}"> <button class="sm" data-act="finpilrev">Запази</button> <span class="mute">× 50%</span></td><td class="fxn"><b>${pilSal != null ? fnum(Math.round(pilSal)) + ' €' : '—'}</b></td><td class="fxn">${cell(cur)}</td></tr>` : `<tr><td class="fxl mute" style="padding-left:18px">+ ${esc(n.split('—')[1].trim())}</td><td colspan="6" class="fxl mute">отделно, по Финанси${pr != null ? ` (${FIN_MON[PM - 1]}: ${fnum(pr)} €)` : ''}</td><td class="fxn">${cur != null ? fnum(cur) + ' €' : '<span class="mute">—</span>'}</td><td class="fxn">${cell(cur)}</td></tr>`).join('')}`).join('')}
@@ -1144,15 +1148,34 @@ async function finSalary() {
     <div class="card fin-wrap">${t1}</div>
     <div class="card" style="margin-top:12px"><b>За превод · ${FIN_MON[M - 1]} ${Y}</b>
       <table class="fin" style="margin-top:8px"><tbody>
-      ${rows.map(r => { const pil = /Петя/.test(r.name) ? pilSal : 0; const t = Math.round((r.sum || 0) + (pil || 0)); return `<tr><td class="fxl"><b>${esc(r.name)}</b></td><td class="fxl mute">${fnum(Math.round(r.sum || 0))} €${/Петя/.test(r.name) ? (pilSal != null ? ` + пилатес ${fnum(Math.round(pilSal))} €` : ' + пилатес (въведи прихода горе)') : ''}</td><td class="fxn" style="font-size:18px"><b>${fnum(t)} €</b></td></tr>`; }).join('')}
-      <tr><td class="fxl"><b>Христо Дивери</b></td><td class="fxl mute">${fnum(Math.round(mSal))} € масажи + ${fnum(Math.round(ownSal))} € твоите масажи</td><td class="fxn" style="font-size:18px"><b>${fnum(Math.round(mSal) + Math.round(ownSal))} €</b></td></tr>
-      <tr class="fxs"><td class="fxl"><b>Общо за превод</b></td><td></td><td class="fxn" style="font-size:20px"><b>${fnum(rows.reduce((a, r) => a + Math.round((r.sum || 0) + (/Петя/.test(r.name) ? (pilSal || 0) : 0)), 0) + Math.round(mSal) + Math.round(ownSal))} €</b></td></tr></tbody></table></div>
+      ${rows.map(r => { const pil = /Петя/.test(r.name) ? pilSal : 0; const t = Math.round((r.sum || 0) + (pil || 0)); return `<tr><td class="fxl"><b>${esc(r.name)}</b></td><td class="fxl mute">${fnum(Math.round(r.sum || 0))} €${/Петя/.test(r.name) ? (pilSal != null ? ` + пилатес ${fnum(Math.round(pilSal))} €` : ' + пилатес (въведи прихода горе)') : ''}</td><td class="fxn" style="font-size:18px"><b>${fnum(t)} €</b></td><td>${okBox(r.name)}</td></tr>`; }).join('')}
+      <tr><td class="fxl"><b>Христо Дивери</b></td><td class="fxl mute">${fnum(Math.round(mSal))} € масажи + ${fnum(Math.round(ownSal))} € твоите масажи</td><td class="fxn" style="font-size:18px"><b>${fnum(Math.round(mSal) + Math.round(ownSal))} €</b></td><td>${okBox('Христо Дивери')}</td></tr>
+      <tr class="fxs"><td class="fxl"><b>Общо за превод</b></td><td></td><td class="fxn" style="font-size:20px"><b>${fnum(rows.reduce((a, r) => a + Math.round((r.sum || 0) + (/Петя/.test(r.name) ? (pilSal || 0) : 0)), 0) + Math.round(mSal) + Math.round(ownSal))} €</b></td><td style="text-align:right"><button class="sm" data-act="finsalokall">Одобри всички</button></td></tr></tbody></table>
+      <div class="mute" style="margin-top:8px;font-size:12px">С отметката заплатата се записва в таблиците на обектите за ${FIN_MON[M - 1]}: Петя → „Боян Петров“ (тренировки и пилатес), Мартин → „Лерин“, твоите масажи при Христо → „Общи“. Неговите 40% от масажното се смятат автоматично в „Масажно“. Махнеш ли отметката, сумите се изтриват от таблиците.</div></div>
     <div class="card" style="margin-top:12px"><b>Ставки на час</b><div class="mute" style="margin:4px 0 10px">Въведи ставката и заплатата ще се смята по нея (часове × ставка). Без ставка се ползва миналия месец: изплатеното ÷ изработените часове.</div>
       ${rows.map(r => { const sid = (S.staff.find(x => x.name === r.name) || {}).id; return `<div class="row" style="gap:8px;margin-bottom:6px"><span style="min-width:170px">${esc(r.name)}</span><input id="sal-r-${sid}" type="number" step="0.5" min="0" placeholder="€ / час" style="width:110px" value="${r.how.startsWith('ставка') && r.perH ? r.perH : ''}"><button class="sm" data-act="finsalrate" data-s="${sid}">Запази от ${fmt(from)}</button></div>`; }).join('')}</div>
     <div class="mute" style="margin-top:8px;font-size:12px">Часовете са от графика (проведени тренировки, без пилатес). Пилатес: 50% от прихода от пилатес за Петя. Масажист: 40% от (приход − разходи) на масажното, 60% остават за работодателя. Собственикът не е включен. „Въведено във Финанси“ е сумата в редовете за заплати на съответния лист.</div>`;
   $('#sal-m').onchange = e => { FIN.salM = e.target.value; finSalary(); };
 }
 async function finAct(act, el) {
+  if (act === 'finsalok' || act === 'finsalokall') {
+    const [Y, M] = FIN.salM.split('-').map(Number), all = act === 'finsalokall', items = all ? FIN.salItems : FIN.salItems.filter(x => x.k === el.dataset.k), on = all || el.checked;
+    const { data: q } = await sb.from('settings').select('value').eq('key', 'salok').maybeSingle(); const P = { ...((q && q.value) || {}) }; const O = { ...(P[FIN.salM] || {}) };
+    if (!on && !confirm(`Да махна одобрението на ${items[0].k} и да изтрия сумите от таблиците за ${FIN_MON[M - 1]}?`)) return finSalary();
+    const { data: L } = await sb.from('fin_lines').select('id,sheet,name').eq('cat', 'Заплати');
+    for (const it of items) {
+      for (const [nm, sheet, amt] of it.parts) {
+        let l = (L || []).find(x => x.name === nm && x.sheet === sheet) || (L || []).find(x => x.name === nm);
+        if (!l && on) { const r = await sb.from('fin_lines').insert({ sheet, cat: 'Заплати', name: nm, kind: 'exp', sort: 90 }).select().single(); if (r.error) return fail(r.error, 'Не се записа'); l = r.data; }
+        if (!l) continue;
+        const r = on ? await sb.from('fin_values').upsert({ line_id: l.id, y: Y, m: M, amount: amt }, { onConflict: 'line_id,y,m' }) : await sb.from('fin_values').delete().eq('line_id', l.id).eq('y', Y).eq('m', M);
+        if (r.error) return fail(r.error, 'Не се записа');
+      }
+      if (on) O[it.k] = it.parts.reduce((a, p) => a + p[2], 0); else delete O[it.k];
+    }
+    P[FIN.salM] = O; const r = q ? await sb.from('settings').update({ value: P }).eq('key', 'salok') : await sb.from('settings').insert({ key: 'salok', value: P }); if (r.error) return fail(r.error, 'Не се записа');
+    toast(on ? 'Одобрено и записано във Финанси' : 'Одобрението е махнато'); return finSalary();
+  }
   if (act === 'finpilrev') { const v = $('#pil-rev')?.value; const { data: q } = await sb.from('settings').select('value').eq('key', 'pilrev').maybeSingle(); const P = { ...((q && q.value) || {}) }; if (v === '' || v == null) delete P[FIN.salM]; else P[FIN.salM] = Number(v); const r = q ? await sb.from('settings').update({ value: P }).eq('key', 'pilrev') : await sb.from('settings').insert({ key: 'pilrev', value: P }); if (r.error) return fail(r.error, 'Не се записа'); toast('Записано'); return finSalary(); }
   if (act === 'finsalrate') { const v = Number($('#sal-r-' + el.dataset.s)?.value || 0); if (!v) return toast('Въведи ставка'); const { error } = await sb.from('pay_rates').insert({ staff_id: el.dataset.s, kind: 'all', per_hour: v, per_visit: 0, valid_from: `${FIN.salM}-01` }); if (error) return fail(error, 'Не се записа'); toast('Ставката е записана'); return finSalary(); }
   if (act === 'finsheet') { FIN.sheet = el.dataset.s; return finRender(); }
