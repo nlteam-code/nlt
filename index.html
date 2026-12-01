@@ -392,6 +392,7 @@ body.cm:not(.x) .c-logoimg{filter:none}
 .c-nav{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(12px + env(safe-area-inset-bottom,0px));width:min(calc(100% - 28px),460px);display:flex;padding:6px;border-radius:28px;background:var(--c-nav);-webkit-backdrop-filter:saturate(180%) blur(22px);backdrop-filter:saturate(180%) blur(22px);border:1px solid var(--c-line);box-shadow:0 12px 36px rgba(0,0,0,.22);z-index:10}
 .c-nav button{flex:1;border:0;background:none;display:flex;flex-direction:column;align-items:center;gap:3px;font:600 11px Roboto,sans-serif;color:var(--c-mute);padding:9px 2px 8px;border-radius:22px;cursor:pointer;transition:background .2s,color .2s}
 .c-nav button span{white-space:nowrap;font-size:10.5px;letter-spacing:-.01em}
+.c-nav.n7 button{padding:9px 0 8px}.c-nav.n7 button span{font-size:9.5px}.c-nav.n7 button svg{width:20px;height:20px}
 .c-nav button.on{color:var(--c-coral);background:rgba(235,76,81,.12)}
 .c-sheet-ov{position:fixed;inset:0;background:rgba(8,11,16,.5);-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px);z-index:30;display:flex;align-items:flex-end;justify-content:center;animation:c-fade .2s}
 @keyframes c-fade{from{opacity:0}}
@@ -3638,6 +3639,7 @@ const ICO = {
   tag: '<path d="M3.5 12.2V4.5a1 1 0 0 1 1-1h7.7l8.3 8.3a1.4 1.4 0 0 1 0 2l-6.3 6.3a1.4 1.4 0 0 1-2 0z"/><circle cx="8" cy="8" r="1.6"/>',
   plus: '<circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/>',
   cal: '<rect x="3.5" y="5" width="17" height="15.5" rx="3.5"/><path d="M8 3v4M16 3v4M3.5 10.5h17"/>',
+  tag: '<path d="M3.5 12.2V4.5a1 1 0 0 1 1-1h7.7l8.3 8.3a1.5 1.5 0 0 1 0 2.1l-6.2 6.2a1.5 1.5 0 0 1-2.1 0z"/><circle cx="8.2" cy="8.2" r="1.5"/>',
   globe: '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.6 3.8 5.6 3.8 9s-1.3 6.4-3.8 9c-2.5-2.6-3.8-5.6-3.8-9S9.5 5.6 12 3z"/>',
   calplus: '<rect x="3.5" y="5" width="17" height="15.5" rx="3.5"/><path d="M8 3v4M16 3v4M3.5 10.5h17M12 13.5v4.5M9.75 15.75h4.5"/>',
   ring: '<circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4.5"/>',
@@ -4689,11 +4691,12 @@ function renderClient() {
   closeSheet(); document.body.classList.add('cm');
   const me = S.me.row, t = today(), act = cActivePkgs(t); C.tab = C.tab || 'home';
   const body = C.tab === 'book' ? clientBookTab(me, t, act) : C.tab === 'mine' ? clientMine(t) : C.tab === 'mas' ? clientMassageTab() : C.tab === 'pkg' ? clientPkg(t, act) : C.tab === 'rew' ? (REW_LOCKED ? progLocked('Награди', 'Скоро ще можеш да събираш награди за своите тренировки.') : clientRewards()) : C.tab === 'prog' ? `<h2 class="c-title">Прогрес</h2><div class="pg" id="pg"></div>` : C.tab === 'svc' ? clientServices() : C.tab === 'nutr' ? clientNutr() : clientHome(me, t, act);
-  const nav = [['home', 'home', 'Начало'], ['book', 'plus', 'График'], ['mas', 'spa', 'Масаж'], ['pkg', 'ring', 'Абонамент'], ['nutr', 'leaf', 'Хранене'], ['prog', 'chart', 'Прогрес']];
-  const navOn = k => C.tab === k || (k === 'pkg' && (C.tab === 'svc' || C.tab === 'mine'));
+  const hasW = (C.weights || []).some(x => x.weight_kg != null);
+  const nav = [['home', 'home', 'Начало'], ['book', 'plus', 'График'], ['mas', 'spa', 'Масаж'], ['pkg', 'ring', 'Абонамент'], ['svc', 'tag', 'Услуги'], ['nutr', 'leaf', 'Хранене']].concat(hasW ? [['prog', 'chart', 'Прогрес']] : []);
+  const navOn = k => C.tab === k || (k === 'pkg' && C.tab === 'mine');
   $('#app').innerHTML = `${S.previewClient ? `<div style="position:sticky;top:0;z-index:50;background:#eb4c51;color:#fff;display:flex;gap:8px;align-items:center;justify-content:center;padding:8px;font:600 13px Montserrat,sans-serif">Преглед като ${esc(me.name)} · само за четене <button data-act="exitpreview" style="background:#fff;color:#262d38;border:0;border-radius:999px;padding:5px 12px;font-weight:700">Обратно</button></div>` : ''}<div class="cx"><header class="c-top">${logoHtml(34)}<span class="sp"></span><button class="c-av" data-act="cprofile" aria-label="Профил">${esc((me.name || '?').trim()[0] || '?')}</button></header>
     <main class="c-main" key="${C.tab}">${body}</main>
-    <nav class="c-nav">${nav.map(([k, i, l]) => `<button class="${navOn(k) ? 'on' : ''}" data-act="cnav" data-t="${k}">${ic(i, 22)}<span>${l}</span></button>`).join('')}</nav></div>`;
+    <nav class="c-nav${nav.length > 6 ? ' n7' : ''}">${nav.map(([k, i, l]) => `<button class="${navOn(k) ? 'on' : ''}" data-act="cnav" data-t="${k}">${ic(i, 22)}<span>${l}</span></button>`).join('')}</nav></div>`;
   if (C.tab === 'prog') { if (!PG_CLIENT_TABS.some(x => x[0] === PG.tab)) PG.tab = 'weight'; pgBoot(false, me.id, 'pg', me.user_id || null); }
 }
 async function clientBook(sid) {
