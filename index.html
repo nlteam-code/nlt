@@ -841,6 +841,10 @@ async function finView() {
   FIN.lines = ln.data || []; FIN.vals = {};
   (vl.data || []).forEach(v => { (FIN.vals[v.line_id] = FIN.vals[v.line_id] || {})[v.m] = +v.amount; });
   FIN.act = ac.data || { pay: [], vis: [], mas: [] };
+  /* приходът не включва „Начално салдо“ — пренесени стари сметки от PT Minder, не са реални пари */
+  { const { data: ob } = await sb.from('payments').select('client_id,amount,date').eq('method', 'Начално салдо').gte('date', `${FIN.y}-01-01`).lte('date', `${FIN.y}-12-31`).limit(5000);
+    const sub = {}; (ob || []).forEach(p => { const c = S.clients.find(x => x.id === p.client_id); const k = (c && c.location) + '|' + (+p.date.slice(5, 7)); sub[k] = (sub[k] || 0) + Number(p.amount || 0); });
+    (FIN.act.pay || []).forEach(r => { const k = r.loc + '|' + r.m; if (sub[k]) r.s = Math.max(0, Number(r.s) - sub[k]); }); }
   finRender();
 }
 function finRow(id) { const o = FIN.vals[id] || {}; return Array.from({ length: 12 }, (_, i) => o[i + 1] ?? null); }
