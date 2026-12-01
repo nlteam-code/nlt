@@ -1133,13 +1133,14 @@ async function finSalary() {
     else if (pPaid && ph) { perH = pPaid / ph; sum = h * perH; how = `по ${FIN_MON[PM - 1]}: ${fnum(pPaid)} € ÷ ${fnum(ph)} ч`; }
     else how = 'няма ставка';
     { const set = paid(main1, Y, M); if (set != null) { how = `определена от теб (по ставка ${sum != null ? fnum(Math.round(sum)) + ' €' : '—'})`; sum = set; perH = h ? set / h : perH; } }
-    rows.push({ name, hg: r.hours_group, hs: r.hours_solo, h, vg: r.visits_group, vs: r.visits_solo, perH, how, sum, extra: SAL_LINES[name].slice(1).map(n => [n, paid(n, Y, M), paid(n, PY, PM)]), paidNow: sumPaid(SAL_LINES[name], Y, M) });
+    rows.push({ name, v, hg: r.hours_group, hs: r.hours_solo, h, vg: r.visits_group, vs: r.visits_solo, perH, how, sum, extra: SAL_LINES[name].slice(1).map(n => [n, paid(n, Y, M), paid(n, PY, PM)]), paidNow: sumPaid(SAL_LINES[name], Y, M) });
   }
   const mRest = Math.max(0, ms.rev - (fx['Масажно'] || 0)), mSal = mRest * FIN_MAS_SHARE;
   const tot = rows.reduce((a, r) => a + (r.sum || 0), 0) + mSal + (pilSal || 0) + ownSal;
   FIN.salItems = rows.map(r => ({ k: r.name, parts: [[SAL_LINES[r.name][0], /Мартин/.test(r.name) ? 'Лерин' : 'Боян Петров', Math.round(r.sum || 0)]].concat(/Петя/.test(r.name) && pilSal != null ? [['Петя — пилатес', 'Боян Петров', Math.round(pilSal)]] : []) }))
     .concat([{ k: 'Христо Дивери', parts: [['Христо — масажите на собственика', 'Общи', Math.round(ownSal)]] }]);
   const itTot = k => FIN.salItems.find(x => x.k === k).parts.reduce((a, p) => a + p[2], 0);
+  const MF = ['януари', 'февруари', 'март', 'април', 'май', 'юни', 'юли', 'август', 'септември', 'октомври', 'ноември', 'декември'], MFc = m => MF[m - 1][0].toUpperCase() + MF[m - 1].slice(1);
   const eu = v => fnum(Math.round(v)) + ' €', dec = v => v == null || !isFinite(v) ? '—' : v.toFixed(2).replace('.', ',');
   const HIST = { 'Петя Александрова': SAL_LINES['Петя Александрова'].concat(['Петя — Други / история']), 'Мартин Златанов': SAL_LINES['Мартин Златанов'] };
   const histPaid = (n, y, m) => sumPaid(HIST[n] || [], y, m);
@@ -1171,7 +1172,7 @@ async function finSalary() {
   const H3 = [[rp2, p2.getMonth() + 1], [rpP, PM], [rp, M]];
   const hrs = n => { const sid = (S.staff.find(x => x.name === n) || {}).id, hs = H3.map(([q, m]) => { const r = ((q && q.data) || []).find(x => x.staff_id === sid) || {}; const g = Number(r.hours_group || 0), i = Number(r.hours_solo || 0); const y = m > M ? Y - 1 : Y; const pd = m === M ? (rows.find(x => x.name === n) || {}).sum : histPaid(n, y, m); return { m, g, i, t: g + i, v: Number(r.visits_group || 0) + Number(r.visits_solo || 0), eph: g + i && pd ? pd / (g + i) : null }; });
     const mx = Math.max(1, ...hs.map(x => x.t)), c = hs[2];
-    return `<div class="sl-pp"><div class="row" style="justify-content:space-between;flex-wrap:wrap"><b>${esc(n)}</b><span class="mute" style="font-size:13px">${FIN_MON[M - 1].toLowerCase()}: ~${Math.round(c.t / 4.3)} ч седмично · ${fnum(c.v)} посещения</span></div>
+    return `<div class="sl-pp"><div class="row" style="justify-content:space-between;flex-wrap:wrap"><b>${esc(n)}</b><span class="mute" style="font-size:13px">${MF[M - 1]}: ~${Math.round(c.t / 4.3)} ч седмично · ${fnum(c.v)} посещения</span></div>
       <div class="sl-hb">${hs.map((x, k) => `<div class="sl-hc${k === 2 ? ' cur' : ''}"><b>${fnum(x.t)} ч</b><div class="sl-stk"><i style="height:${Math.round(x.i / mx * 140)}px;background:#4a8fe0">${x.i ? fnum(x.i) : ''}</i><i style="height:${Math.round(x.g / mx * 140)}px;background:var(--bad,#eb4c51)">${x.g ? fnum(x.g) : ''}</i></div><em>${mShort(x.m)}</em><span>${dec(x.eph)} €/ч</span></div>`).join('')}</div></div>`; };
   const hT = rows.reduce((a, r) => a + r.h, 0), hG = rows.reduce((a, r) => a + Number(r.hg || 0), 0);
   const mini = (l, v, sub) => `<div class="sl-mini"><span>${l}</span><b>${v}</b><span>${sub}</span></div>`;
@@ -1186,18 +1187,18 @@ async function finSalary() {
 .sl-lg{display:flex;gap:16px;font-size:13px}.sl-lg span{display:flex;align-items:center;gap:6px}.sl-lg i{width:12px;height:12px;border-radius:3px;display:inline-block}.sl-minis{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px}.sl-mini{background:rgba(0,0,0,.15);border-radius:12px;padding:14px;display:flex;flex-direction:column;gap:4px}.sl-mini span{font-size:12px;color:var(--mute,#8b909a)}.sl-mini b{font-size:22px;font-weight:800}</style>`;
   const pl = (a, b) => b ? `${a >= b ? '+' : '−'}${Math.abs(Math.round((a - b) / b * 100))}%` : '—';
   const nM = rows.length;
-  main.innerHTML = css + `<div class="row" style="margin-bottom:12px;flex-wrap:wrap"><div><div class="mute" style="font-size:13px;letter-spacing:.06em;text-transform:uppercase">Финанси</div><b style="font-size:26px">Заплати · ${FIN_MON[M - 1]} ${Y}</b></div><span class="sp"></span>
+  main.innerHTML = css + `<div class="row" style="margin-bottom:12px;flex-wrap:wrap"><div><div class="mute" style="font-size:13px;letter-spacing:.06em;text-transform:uppercase">Финанси</div><b style="font-size:26px">Заплати · ${MFc(M)} ${Y}</b></div><span class="sp"></span>
     <div class="row" style="gap:4px"><button class="sm" data-act="finsalmon" data-d="-1" aria-label="Предишен месец">‹</button><input type="month" id="sal-m" value="${FIN.salM}"><button class="sm" data-act="finsalmon" data-d="1" aria-label="Следващ месец">›</button></div></div>${tabs}
     <div class="sl-top">
       <div class="sl-k red"><span>За превод</span><b>${eu(tot2)}</b><span>${pilSal == null && rows.some(r => /Петя/.test(r.name)) ? '+ пилатес на Петя, щом въведеш прихода' : 'всички служители'}</span></div>
-      <div class="sl-k"><span>Спрямо ${FIN_MON[PM - 1].toLowerCase()}</span><b>${pl(totMP, prevMP)}</b><span>${rows.map(r => r.name.split(' ')[0]).join(' и ')}: ${eu(totMP)} срещу ${eu(prevMP)}</span></div>
+      <div class="sl-k"><span>Спрямо ${MF[PM - 1]}</span><b>${pl(totMP, prevMP)}</b><span>${rows.map(r => r.name.split(' ')[0]).join(' и ')}: ${eu(totMP)} срещу ${eu(prevMP)}</span></div>
       <div class="sl-k"><span>Заплати от изработеното</span><b>${earnM ? Math.round(tot2 / earnM * 100) + '%' : '—'}</b><span>${eu(tot2)} от ${eu(earnM)} изработено</span></div>
       <div class="sl-k"><span>Одобрени</span><b>${okN} / ${nIt}</b><div class="sl-prog"><i style="width:${Math.round(okN / nIt * 100)}%"></i></div></div></div>
     <div class="sl-cards">${cards}</div>
     <div class="row" style="justify-content:flex-end;gap:10px;margin-top:14px;flex-wrap:wrap"><button data-act="finsalokall">Одобри всички</button><button class="pri" data-act="finsalpaid">Отбележи одобрените като преведени</button></div>
     <div class="sl-sec"><div class="row" style="justify-content:space-between;flex-wrap:wrap"><h2>Изработени часове</h2><div class="sl-lg"><span><i style="background:#eb4c51"></i>групови</span><span><i style="background:#4a8fe0"></i>индивидуални</span></div></div>
       <div class="sl-two">${rows.map(r => hrs(r.name)).join('')}</div>
-      <div class="sl-minis">${mini('Общо часове · ' + FIN_MON[M - 1].toLowerCase(), fnum(hT) + ' ч', `${fnum(hG)} групови · ${fnum(hT - hG)} индивидуални`)}${mini('Посещения на час', rows.map(r => r.h ? (r.v / r.h).toFixed(1).replace('.', ',') : '—').join(' · '), rows.map(r => r.name.split(' ')[0]).join(' · '))}${mini('Заплата на посещение', rows.map(r => r.v && r.sum ? dec(r.sum / r.v) + ' €' : '—').join(' · '), rows.map(r => r.name.split(' ')[0]).join(' · '))}</div>
+      <div class="sl-minis">${mini('Общо часове · ' + MF[M - 1], fnum(hT) + ' ч', `${fnum(hG)} групови · ${fnum(hT - hG)} индивидуални`)}${mini('Посещения на час', rows.map(r => r.h ? (r.v / r.h).toFixed(1).replace('.', ',') : '—').join(' · '), rows.map(r => r.name.split(' ')[0]).join(' · '))}${mini('Заплата на посещение', rows.map(r => r.v && r.sum ? dec(r.sum / r.v) + ' €' : '—').join(' · '), rows.map(r => r.name.split(' ')[0]).join(' · '))}</div>
       <span class="mute" style="font-size:12px">Часовете са от графика: проведени тренировки, без пилатес. € на час = изплатеното ÷ часовете.</span></div>
     <div class="sl-sec"><div class="row" style="justify-content:space-between;flex-wrap:wrap"><h2>Месец по месец</h2><span class="mute" style="font-size:13px">изплатено, € · ${mShort(MS[0][1]).toLowerCase()}–${mShort(M).toLowerCase()} ${Y}</span></div>
       <div class="sl-two">${rows.map(r => bars(r.name)).join('')}</div></div>
