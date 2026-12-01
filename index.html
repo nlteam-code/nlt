@@ -4187,15 +4187,16 @@ async function loadCashCard() {
         ${o.pays.map(p => `<div class="fe"><span>${fmt(p.date)} · ${esc(cname(p.client_id))}</span><span>${money(p.amount)}</span></div>`).join('')}</details></div>`; }).join('')}${masHtml}</div>`;
 }
 /* масажно: проведени масажи по график × цена на услугата − предадени */
-const MAS_FROM = '2026-11-01';
-/* цена на масаж: 60-минутните масажи на цяло тяло са с по-ниска цена от 90-минутните (както в SimplyBook); от 28.11.2026 — по-старите сметки са приключени с предаване на 27.11 */
+const MAS_FROM = '2026-12-01'; /* парите в брой от масажи се броят от 01.12 — до 30.11 сметката с масажиста е приключена (потвърдено от собственика) */
+/* цена на масаж като в SimplyBook: цяло тяло 60 мин — 40/45 €, 90 мин — 55/60 €; частичен 30 мин — 25/30 € */
 const MAS60 = { 'Класически масаж - цяло тяло': 40, 'Дълбокотъканен масаж - цяло тяло': 45 };
 function masPrice(x, pr) {
   if (/aksel\s*r[yu]+stem|аксел\s*рюстем/i.test((x.guest_name || '') + ' ' + (x.client_id ? cname(x.client_id) || '' : ''))) return 0; /* посещенията на собственика не са приход */
-  if (x.date >= '2026-11-28' && x.start_time && x.end_time && MAS60[x.service] != null) { const m = (+x.end_time.slice(0, 2) * 60 + +x.end_time.slice(3, 5)) - (+x.start_time.slice(0, 2) * 60 + +x.start_time.slice(3, 5)); if (m > 0 && m <= 60) return MAS60[x.service]; }
+  if (x.start_time && x.end_time && MAS60[x.service] != null) { const m = (+x.end_time.slice(0, 2) * 60 + +x.end_time.slice(3, 5)) - (+x.start_time.slice(0, 2) * 60 + +x.start_time.slice(3, 5)); if (m > 0 && m <= 60) return MAS60[x.service]; }
   return pr[x.service] || 0;
 }
 async function massageCashHtml(ho) {
+  ho = (ho || []).filter(h => h.date >= MAS_FROM);
   const [mb, ms] = await Promise.all([sb.from('massage_bookings').select('id,client_id,guest_name,date,start_time,end_time,service,provider,status').eq('status', 'booked').gte('date', MAS_FROM).lte('date', today()).order('date', { ascending: false }).order('start_time', { ascending: false }), sb.from('massage_services').select('name,price')]);
   if (mb.error) return '';
   const pr = Object.fromEntries((ms.data || []).map(x => [x.name, Number(x.price || 0)])), nowT = new Date().toTimeString().slice(0, 5);
