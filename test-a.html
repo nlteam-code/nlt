@@ -1135,7 +1135,7 @@ async function finSalary() {
   const mRest = Math.max(0, ms.rev - (fx['Масажно'] || 0)), mSal = mRest * FIN_MAS_SHARE;
   const tot = rows.reduce((a, r) => a + (r.sum || 0), 0) + mSal + (pilSal || 0) + ownSal;
   const cell = v => v == null ? '<span class="mute">—</span>' : fnum(v);
-  FIN.salItems = rows.map(r => ({ k: r.name, parts: [[SAL_LINES[r.name][0], 'Боян Петров', Math.round(r.sum || 0)]].concat(/Петя/.test(r.name) && pilSal != null ? [['Петя — пилатес', 'Боян Петров', Math.round(pilSal)]] : []) }))
+  FIN.salItems = rows.map(r => ({ k: r.name, parts: [[SAL_LINES[r.name][0], /Мартин/.test(r.name) ? 'Лерин' : 'Боян Петров', Math.round(r.sum || 0)]].concat(/Петя/.test(r.name) && pilSal != null ? [['Петя — пилатес', 'Боян Петров', Math.round(pilSal)]] : []) }))
     .concat([{ k: 'Христо Дивери', parts: [['Христо — масажите на собственика', 'Общи', Math.round(ownSal)]] }]);
   const okBox = k => { const it = FIN.salItems.find(x => x.k === k), tot = it.parts.reduce((a, p) => a + p[2], 0), a = OK[k]; const on = a != null, diff = on && Number(a) !== tot; return `<label class="row" style="gap:6px;cursor:pointer;justify-content:flex-end;white-space:nowrap"><input type="checkbox" data-act="finsalok" data-k="${esc(k)}" ${on ? 'checked' : ''} style="width:18px;height:18px"><span class="${on ? '' : 'mute'}">${on ? (diff ? `одобрено ${fnum(a)} € · <b style="color:#d9822b">сумата се промени</b>` : 'одобрено ✓') : 'одобри'}</span></label>`; };
   const t1 = `<table class="fin"><thead><tr><th class="fxl">Служител</th><th class="fxn">Групови ч</th><th class="fxn">Индив. ч</th><th class="fxn">Общо ч</th><th class="fxn">Посещения</th><th class="fxn">€ / час</th><th class="fxl">Как е определена ставката</th><th class="fxn">Заплата</th><th class="fxn">Въведено във Финанси</th></tr></thead><tbody>
@@ -1165,7 +1165,7 @@ async function finAct(act, el) {
     const { data: L } = await sb.from('fin_lines').select('id,sheet,name').eq('cat', 'Заплати');
     for (const it of items) {
       for (const [nm, sheet, amt] of it.parts) {
-        let l = (L || []).find(x => x.name === nm && x.sheet === sheet);
+        let l = (L || []).find(x => x.name === nm && x.sheet === sheet) || (L || []).find(x => x.name === nm);
         if (!l && on) { const r = await sb.from('fin_lines').insert({ sheet, cat: 'Заплати', name: nm, kind: 'exp', sort: 90 }).select().single(); if (r.error) return fail(r.error, 'Не се записа'); l = r.data; }
         if (!l) continue;
         const r = on ? await sb.from('fin_values').upsert({ line_id: l.id, y: Y, m: M, amount: amt }, { onConflict: 'line_id,y,m' }) : await sb.from('fin_values').delete().eq('line_id', l.id).eq('y', Y).eq('m', M);
