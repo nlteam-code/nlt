@@ -3706,7 +3706,7 @@ const wGoalBar = g => g && g.pct != null ? `<div class="c-bar" style="height:8px
 function weightCard() {
   if (PROG_LOCKED) return `<section class="c-card" style="position:relative;overflow:hidden"><div class="c-k">Прогрес</div><div style="filter:blur(6px);opacity:.6;pointer-events:none" aria-hidden="true">72,4 кг · −1,8 кг</div><div class="mute" style="margin-top:6px">Услугата все още не е активна</div></section>`;
   const w = (C.weights || []).filter(x => x.weight_kg != null);
-  if (!w.length) return `<section class="c-card" data-act="cnav" data-t="prog" style="cursor:pointer"><div class="c-k">Прогрес · тегло</div><div>Добави първото си тегло и следи как се променя.</div></section>`;
+  if (!w.length) return ''; /* картата се показва само на клиенти, които някога са въвели тегло */
   const last = w[w.length - 1], first = w[0], diff = Math.round((last.weight_kg - first.weight_kg) * 10) / 10;
   const pts = w.slice(-12), mn = Math.min(...pts.map(x => +x.weight_kg)), mx = Math.max(...pts.map(x => +x.weight_kg)), rg = (mx - mn) || 1;
   const xy = pts.map((x, i) => `${pts.length > 1 ? i / (pts.length - 1) * 100 : 50},${28 - (x.weight_kg - mn) / rg * 24}`).join(' ');
