@@ -2996,7 +2996,7 @@ async function dashView() {
 async function masStats(a, z) {
   const [mb, ms] = await Promise.all([sb.from('massage_bookings').select('client_id,guest_name,date,start_time,end_time,service').eq('status', 'booked').gte('date', a).lte('date', z).limit(3000), sb.from('massage_services').select('name,price')]);
   const pr = Object.fromEntries((ms.data || []).map(x => [x.name, Number(x.price || 0)])), t = today(), nowT = new Date().toTimeString().slice(0, 5);
-  const all = mb.data || [], done = all.filter(x => x.date < t || (x.date === t && (x.start_time || '').slice(0, 5) <= nowT));
+  const all = (mb.data || []).filter(x => !/aksel\s*r[yu]+stem|аксел\s*рюстем/i.test((x.guest_name || '') + ' ' + (x.client_id ? cname(x.client_id) || '' : ''))), done = all.filter(x => x.date < t || (x.date === t && (x.start_time || '').slice(0, 5) <= nowT));
   return { n: done.length, plan: all.length - done.length, planRev: all.filter(x => !done.includes(x)).reduce((s, x) => s + masPrice(x, pr), 0), rev: done.reduce((s, x) => s + masPrice(x, pr), 0), cl: new Set(done.map(x => x.client_id || x.guest_name)).size };
 }
 const masBar = () => `<div style="width:16px;display:flex;align-items:center" title="Масажно"><i style="display:inline-block;width:6px;height:100%;min-height:60px;border-radius:3px;background:${TRC['Масажи']}"></i></div>`;
@@ -4135,6 +4135,7 @@ const MAS_FROM = '2026-11-01';
 /* цена на масаж: 60-минутните масажи на цяло тяло са с по-ниска цена от 90-минутните (както в SimplyBook); от 28.11.2026 — по-старите сметки са приключени с предаване на 27.11 */
 const MAS60 = { 'Класически масаж - цяло тяло': 40, 'Дълбокотъканен масаж - цяло тяло': 45 };
 function masPrice(x, pr) {
+  if (/aksel\s*r[yu]+stem|аксел\s*рюстем/i.test((x.guest_name || '') + ' ' + (x.client_id ? cname(x.client_id) || '' : ''))) return 0; /* посещенията на собственика не са приход */
   if (x.date >= '2026-11-28' && x.start_time && x.end_time && MAS60[x.service] != null) { const m = (+x.end_time.slice(0, 2) * 60 + +x.end_time.slice(3, 5)) - (+x.start_time.slice(0, 2) * 60 + +x.start_time.slice(3, 5)); if (m > 0 && m <= 60) return MAS60[x.service]; }
   return pr[x.service] || 0;
 }
