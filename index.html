@@ -3154,8 +3154,7 @@ async function dashView() {
         <div class="row" style="margin-bottom:8px"><button class="sm" data-act="aday" data-d="-1">‹</button><b>${dd.toLocaleDateString('bg-BG', { weekday: 'long', day: 'numeric', month: 'long' })}</b><button class="sm" data-act="aday" data-d="1">›</button><button class="sm" data-act="aday" data-d="0">Днес</button></div>
         <div class="chips">${chip('afilter', 'leads', `${ldN ? '🔴 ' : ''}Запитвания`, D.filter, ` ${ldN}`)}${chip('afilter', 'paid', 'Платени', D.filter, ` ${cnt('paid')}`)}${chip('afilter', 'move', 'Смени на час', D.filter, ` ${cnt('move')}`)}${chip('afilter', 'all', 'Всички', D.filter, ` ${acts.length}`)}${chip('afilter', 'cancel', 'Отказани', D.filter, ` ${cnt('cancel')}`)}${chip('afilter', 'change', 'Сменени', D.filter, ` ${cnt('change')}`)}${chip('afilter', 'activated', 'Нови профили', D.filter, ` ${cnt('activated')}`)}</div>
         <div id="actlist" style="max-height:380px;overflow:auto">${D.filter === 'leads' ? '<div class="mute">Зареждане…</div>' : (shownActs.map(e => feRow(e, FEEDS)).join('') || '<div class="mute">Няма събития за този ден.</div>')}</div></div>
-    <div id="srcard"></div>
-    <div id="ttcard"></div></div>
+    <div style="display:flex;flex-direction:column;gap:12px;min-width:0"><div id="srcard"></div><div id="ttcard"></div></div></div>
     <div class="card" id="sfcard" style="margin-bottom:12px">${subsFlowCard()}</div>
     <div id="dupcard"></div>
     <div id="invcard"></div>
@@ -4700,30 +4699,35 @@ async function ncLoad() {
   TT.nc = { m0, pm, cur: list.filter(x => x.date >= m0), prev: list.filter(x => x.date < m0) };
   try { const me = ymd(new Date(y, m, 0)); const ms = await masStats(m0, me); TT.mas = { ...ms, me, daysLeft: Math.max(1, Math.round((parse(me) - parse(t)) / 864e5) + 1) }; } catch (e) { TT.mas = null; }
 }
+const TG_CSS = `<style>.tg{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:10px;margin:12px 0 4px}.tg-c{border-radius:16px;padding:14px 16px;background:linear-gradient(180deg,rgba(255,255,255,.04),rgba(255,255,255,.015));border:1px solid var(--line);display:flex;flex-direction:column;gap:8px;min-width:0}
+.tg-c.ok{border-color:#1f9d62;background:linear-gradient(180deg,rgba(31,157,98,.16),rgba(31,157,98,.04))}.tg-h{display:flex;align-items:center;gap:8px;font-size:12px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:var(--mute,#9aa0aa)}
+.tg-n{display:flex;align-items:baseline;gap:6px}.tg-n b{font-size:34px;font-weight:800;letter-spacing:-1px;line-height:1}.tg-n span{font-size:15px;color:var(--mute,#9aa0aa);font-weight:600}.tg-m{margin-left:auto;font-size:15px;font-weight:800;color:#f2b35b;white-space:nowrap}.tg-c.ok .tg-m{color:#1f9d62}
+.tg-bar{position:relative;height:10px;border-radius:5px;background:rgba(255,255,255,.07);overflow:visible;display:flex}.tg-bar i{display:block;height:100%;background:#1f9d62;border-radius:5px}.tg-bar i.pl{background:rgba(31,157,98,.35);border-radius:0 5px 5px 0}
+.tg-tk{position:absolute;top:-4px;bottom:-4px;width:2px;background:rgba(255,255,255,.25)}.tg-tk.on{background:#1f9d62}.tg-s{font-size:13px;color:var(--mute,#c9ccd2)}.tg-s b{color:inherit;color:#fff}.tg-l{display:flex;flex-wrap:wrap;gap:5px}.tg-l span{font-size:12px;padding:3px 9px;border-radius:999px;background:rgba(255,255,255,.07)}
+.tg-x{border:0;background:none;color:var(--mute,#999);cursor:pointer;padding:0 0 0 4px;font-size:12px}.tg-cel{font-size:13px;font-weight:700;color:#1f9d62}</style>`;
 function masBlock(mon) {
   const M = TT.mas; if (!M) return '';
-  const tot = M.n + M.plan, left = Math.max(0, MAS_TARGET - M.n), ok = M.n >= MAS_TARGET, perDay = left ? Math.ceil(left / M.daysLeft * 10) / 10 : 0, pr = M.n ? M.rev / M.n : 50, bonus = Math.round((ok ? M.rev : pr * MAS_TARGET) * MAS_PCT);
-  const ms = [10, 20, MAS_TARGET].map(k => `<span style="position:absolute;left:${k / MAS_TARGET * 100}%;top:-3px;transform:translateX(-100%);font-size:11px;font-weight:700;color:${M.n >= k ? '#1f9d62' : 'var(--mute,#999)'}">${M.n >= k ? '✓' : ''}${k}</span>`).join('');
+  const left = Math.max(0, MAS_TARGET - M.n), ok = M.n >= MAS_TARGET, perDay = left ? Math.ceil(left / M.daysLeft * 10) / 10 : 0, pr = M.n ? M.rev / M.n : 50, bonus = Math.round((ok ? M.rev : pr * MAS_TARGET) * MAS_PCT);
+  const ticks = [10, 20].map(k => `<span class="tg-tk${M.n >= k ? ' on' : ''}" style="left:${k / MAS_TARGET * 100}%" title="${k} масажа"></span>`).join('');
   const hit = M.n >= 20 ? 20 : M.n >= 10 ? 10 : 0;
-  return `<div class="nc"><div class="row" style="gap:10px"><b style="flex:1">💆 Таргет за ${mon}: ${MAS_TARGET} масажа → бонус за екипа ~${bonus} €</b><span class="tt-n ${ok ? 'ok' : ''}">${M.n}/${MAS_TARGET}${ok ? ' 🎉' : ''}</span></div>
-    <div style="position:relative;margin-top:16px">${ms}<div class="nc-bar" style="margin-top:0"><i style="width:${Math.min(100, M.n / MAS_TARGET * 100)}%"></i><i style="width:${Math.max(0, Math.min(100 - M.n / MAS_TARGET * 100, M.plan / MAS_TARGET * 100))}%;background:#1f9d6255"></i></div></div>
-    ${hit && !ok ? `<div style="font-size:13px;font-weight:700;color:#1f9d62;margin-bottom:4px">🎉 Браво — ${hit} масажа! Още ${left} до бонуса.</div>` : ''}
-    <div style="font-size:13px">${ok ? `Таргетът е постигнат — бонус за екипа <b>${Math.round(M.rev * MAS_PCT)} €</b>` : `${M.n} направени${M.plan ? ` + ${M.plan} записани` : ''} · още <b>${left}</b> (~${String(perDay).replace('.', ',')} на ден) до <b>~${bonus} €</b> бонус`}</div></div>`;
+  return `<div class="tg-c${ok ? ' ok' : ''}"><div class="tg-h">💆 Масажи · ${mon}</div>
+    <div class="tg-n"><b>${M.n}</b><span>/ ${MAS_TARGET}</span><span class="tg-m">${ok ? '✓ ' : ''}${bonus} €</span></div>
+    <div class="tg-bar"><i style="width:${Math.min(100, M.n / MAS_TARGET * 100)}%"></i><i class="pl" style="width:${Math.max(0, Math.min(100 - M.n / MAS_TARGET * 100, M.plan / MAS_TARGET * 100))}%"></i>${ticks}</div>
+    ${hit && !ok ? `<div class="tg-cel">🎉 ${hit} масажа — браво!</div>` : ''}
+    <div class="tg-s">${ok ? 'Таргетът е постигнат — бонусът е за екипа.' : `Още <b>${left}</b>${M.plan ? ` · ${M.plan} записани` : ''} · ~${String(perDay).replace('.', ',')} на ден`}</div></div>`;
 }
 function ncBlock() {
   const N = TT.nc; if (!N) return '';
   const MF = ['януари', 'февруари', 'март', 'април', 'май', 'юни', 'юли', 'август', 'септември', 'октомври', 'ноември', 'декември'], mn = d => MF[+d.slice(5, 7) - 1];
-  const trn = id => ((S.staff.find(x => x.id === id) || {}).name || '').split(' ')[0];
-  const chip = x => `<span class="nc-c">${esc(x.name)} <span class="mute">${fmt(x.date).slice(0, 5)}${x.tr ? ' · ' + esc(trn(x.tr)) : ''}</span>${S.owner ? ` <button class="nc-x" data-act="ncx" data-id="${x.id}" title="Не е нов клиент — махни от таргета" aria-label="Махни ${esc(x.name)}">✕</button>` : ''}</span>`;
-  const n = N.cur.length, ok = n >= NC_TARGET;
-  return `<style>.nc{border:1px solid var(--line);border-radius:16px;padding:12px 14px;margin:10px 0}.nc-bar{height:8px;border-radius:4px;background:var(--line);margin:10px 0 8px;overflow:hidden;display:flex}.nc-bar i{display:block;height:100%;background:#1f9d62}
-    .nc-l{display:flex;flex-wrap:wrap;gap:6px}.nc-c{font-size:12px;padding:3px 8px;border-radius:999px;background:var(--line);display:inline-flex;align-items:center;gap:4px}.nc-x{border:0;background:none;color:var(--mute,#999);cursor:pointer;padding:0 2px;font-size:12px}</style>
-    <div class="nc"><div class="row" style="gap:10px"><b style="flex:1">🎯 Таргет за ${mn(N.m0)}: ${NC_TARGET} нови клиента с абонамент → бонус ${NC_BONUS} €</b><span class="tt-n ${ok ? 'ok' : ''}">${n}/${NC_TARGET}${ok ? ' 🎉' : ''}</span></div>
-    <div class="nc-bar"><i style="width:${Math.min(100, n / NC_TARGET * 100)}%"></i></div>
-    <div class="nc-l">${N.cur.map(chip).join('') || '<span class="mute" style="font-size:12px">още няма нови клиенти с абонамент този месец</span>'}</div>
-    <div class="mute" style="font-size:12px;margin-top:6px">Брои се нов клиент (не стар и не върнал се), който е пуснал първия си абонамент този месец. До името е треньорът на първата му тренировка.</div>
-    ${N.cur.length < NC_TARGET ? `<div style="font-size:13px;margin-top:6px">Още <b>${NC_TARGET - N.cur.length}</b> до бонуса · остават ${TT.mas ? TT.mas.daysLeft : '—'} дни</div>` : ''}
-    <details style="margin-top:8px"><summary class="mute" style="cursor:pointer;font-size:13px">Нови клиенти с абонамент през ${mn(N.pm)} · ${N.prev.length}</summary><div class="nc-l" style="margin-top:6px">${N.prev.map(chip).join('') || '<span class="mute" style="font-size:12px">няма</span>'}</div></details></div>${masBlock(mn(N.m0))}`;
+  const chip = x => `<span>${esc(x.name.split(' - ')[0])}${S.owner ? `<button class="tg-x" data-act="ncx" data-id="${x.id}" title="Не е нов клиент — махни от таргета" aria-label="Махни ${esc(x.name)}">✕</button>` : ''}</span>`;
+  const n = N.cur.length, ok = n >= NC_TARGET, left = Math.max(0, NC_TARGET - n);
+  const nc = `<div class="tg-c${ok ? ' ok' : ''}"><div class="tg-h">🎯 Нови клиенти · ${mn(N.m0)}</div>
+    <div class="tg-n"><b>${n}</b><span>/ ${NC_TARGET}</span><span class="tg-m">${ok ? '✓ ' : ''}${NC_BONUS} €</span></div>
+    <div class="tg-bar"><i style="width:${Math.min(100, n / NC_TARGET * 100)}%"></i></div>
+    <div class="tg-s">${ok ? 'Таргетът е постигнат — бонусът е за екипа.' : `Още <b>${left}</b> с абонамент${TT.mas ? ` · остават ${TT.mas.daysLeft} дни` : ''}`}</div>
+    ${n ? `<div class="tg-l">${N.cur.map(chip).join('')}</div>` : ''}
+    ${N.prev.length ? `<details><summary class="mute" style="cursor:pointer;font-size:12px">През ${mn(N.pm)}: ${N.prev.length}</summary><div class="tg-l" style="margin-top:6px">${N.prev.map(chip).join('')}</div></details>` : ''}</div>`;
+  return `${TG_CSS}<div class="tg">${nc}${masBlock(mn(N.m0))}</div><div class="mute" style="font-size:11px;margin-bottom:6px">Нов клиент = първи абонамент в NLT този месец. Бонусите са за целия екип.</div>`;
 }
 function drawTeamTasks() {
   const el = document.getElementById('ttcard'); if (!el) return;
