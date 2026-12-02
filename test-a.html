@@ -4529,18 +4529,12 @@ async function loadTeamTasks() {
 const NC_TARGET = 5, NC_BONUS = 300;
 async function ncLoad() {
   const t = today(), y = +t.slice(0, 4), m = +t.slice(5, 7), m0 = ymd(new Date(y, m - 1, 1)), pm = ymd(new Date(y, m - 2, 1));
-  const { data: rec } = await sb.from('bookings').select('client_id,sessions!inner(date,trainer_id,title,location)').eq('status', 'done').gte('sessions.date', pm).lte('sessions.date', t).limit(5000);
-  const first = {}; (rec || []).forEach(b => { if (isPil(b.sessions.title)) return; const f = first[b.client_id]; if (!f || b.sessions.date < f.sessions.date) first[b.client_id] = b; });
-  const ids = Object.keys(first), before = new Set();
-  for (let i = 0; i < ids.length; i += 150) { const { data } = await sb.from('bookings').select('client_id,sessions!inner(date)').in('client_id', ids.slice(i, i + 150)).eq('status', 'done').lt('sessions.date', pm).limit(5000); (data || []).forEach(b => before.add(b.client_id)); }
-  const { data: sq } = await sb.from('settings').select('value').eq('key', 'newcl').maybeSingle(); let NC = (sq && sq.value) || { auto: [], manual: [] };
-  if (S.owner) { /* клиенти с начално салдо от PT Minder = стари клиенти */
-    const { data: ob } = await sb.from('payments').select('client_id').eq('method', 'Начално салдо').limit(5000); const auto = [...new Set((ob || []).map(x => x.client_id))].sort();
-    if (JSON.stringify(auto) !== JSON.stringify((NC.auto || []).slice().sort())) { NC = { ...NC, auto }; await (sq ? sb.from('settings').update({ value: NC }).eq('key', 'newcl') : sb.from('settings').insert({ key: 'newcl', value: NC })).then(() => { }, () => { }); } }
-  const ex = new Set([...(NC.auto || []), ...(NC.manual || [])]);
-  const list = ids.filter(id => !before.has(id) && !ex.has(id)).map(id => { const c = S.clients.find(x => x.id === id) || {}; return { id, name: c.name || cname(id), date: first[id].sessions.date, tr: first[id].sessions.trainer_id, loc: first[id].sessions.location, mo: c.massage_only }; })
-    .filter(x => !x.mo && !/пробен/i.test(x.name || '')).sort((a, b) => a.date.localeCompare(b.date));
-  TT.nc = { m0, pm, cur: list.filter(x => x.date >= m0), prev: list.filter(x => x.date < m0), trainers: new Set((rec || []).map(b => b.sessions.trainer_id)), manual: NC.manual || [] };
+  let rec = []; for (let i = 0; i < 30; i++) { const { data, error } = await sb.from('bookings').select('client_id,sessions!inner(date,trainer_id,title)').eq('status', 'done').lte('sessions.date', t).order('id').range(i * 1000, i * 1000 + 999); if (error || !data) break; rec = rec.concat(data); if (data.length < 1000) break; }
+  const first = {}; rec.forEach(b => { if (isPil(b.sessions.title)) return; const f = first[b.client_id]; if (!f || b.sessions.date < f.sessions.date) first[b.client_id] = b; });
+  const { data: sq } = await sb.from('settings').select('value').eq('key', 'newcl').maybeSingle(); const ex = new Set(((sq && sq.value) || {}).manual || []);
+  const list = Object.keys(first).filter(id => first[id].sessions.date >= pm && !ex.has(id)).map(id => ({ c: S.clients.find(x => x.id === id), id, date: first[id].sessions.date, tr: first[id].sessions.trainer_id }))
+    .filter(x => x.c && !x.c.massage_only && !/пробен/i.test(x.c.name) && !x.c.legacy_id && x.c.source !== 'pt-minder').map(x => ({ ...x, name: x.c.name })).sort((a, b) => a.date.localeCompare(b.date));
+  TT.nc = { m0, pm, cur: list.filter(x => x.date >= m0), prev: list.filter(x => x.date < m0), trainers: new Set(rec.filter(b => b.sessions.date >= pm).map(b => b.sessions.trainer_id)) };
 }
 function ncBlock() {
   const N = TT.nc; if (!N) return '';
