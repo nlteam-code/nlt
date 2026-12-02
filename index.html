@@ -4523,6 +4523,34 @@ async function loadTeamTasks() {
   const [tq, dq] = await Promise.all([sb.from('team_tasks').select('*').eq('active', true).order('sort'), sb.from('team_task_done').select('*').gte('day', from)]);
   if (tq.error || dq.error) { el.innerHTML = ''; return; }
   TT.tasks = tq.data || []; TT.done = dq.data || []; drawTeamTasks();
+  ncLoad().then(() => drawTeamTasks()).catch(() => { });
+}
+/* ── Таргет: нови клиенти (първа тренировка изобщо през месеца; без стари/върнали се) ── */
+const NC_TARGET = 5, NC_BONUS = 300;
+async function ncLoad() {
+  const t = today(), y = +t.slice(0, 4), m = +t.slice(5, 7), m0 = ymd(new Date(y, m - 1, 1)), pm = ymd(new Date(y, m - 2, 1));
+  let rec = []; for (let i = 0; i < 30; i++) { const { data, error } = await sb.from('bookings').select('client_id,sessions!inner(date,trainer_id,title)').eq('status', 'done').lte('sessions.date', t).order('id').range(i * 1000, i * 1000 + 999); if (error || !data) break; rec = rec.concat(data); if (data.length < 1000) break; }
+  const first = {}; rec.forEach(b => { if (isPil(b.sessions.title)) return; const f = first[b.client_id]; if (!f || b.sessions.date < f.sessions.date) first[b.client_id] = b; });
+  const { data: sq } = await sb.from('settings').select('value').eq('key', 'newcl').maybeSingle(); const ex = new Set(((sq && sq.value) || {}).manual || []);
+  const list = Object.keys(first).filter(id => first[id].sessions.date >= pm && !ex.has(id)).map(id => ({ c: S.clients.find(x => x.id === id), id, date: first[id].sessions.date, tr: first[id].sessions.trainer_id }))
+    .filter(x => x.c && !x.c.massage_only && !/пробен/i.test(x.c.name) && !x.c.legacy_id && x.c.source !== 'pt-minder').map(x => ({ ...x, name: x.c.name })).sort((a, b) => a.date.localeCompare(b.date));
+  TT.nc = { m0, pm, cur: list.filter(x => x.date >= m0), prev: list.filter(x => x.date < m0), trainers: new Set(rec.filter(b => b.sessions.date >= pm).map(b => b.sessions.trainer_id)) };
+}
+function ncBlock() {
+  const N = TT.nc; if (!N) return '';
+  const MF = ['януари', 'февруари', 'март', 'април', 'май', 'юни', 'юли', 'август', 'септември', 'октомври', 'ноември', 'декември'], mn = d => MF[+d.slice(5, 7) - 1];
+  const team = ttTeam().filter(p => N.trainers.has(p.id));
+  const chip = x => `<span class="nc-c">${esc(x.name)} <span class="mute">${fmt(x.date).slice(0, 5)}</span>${S.owner ? ` <button class="nc-x" data-act="ncx" data-id="${x.id}" title="Не е нов клиент — махни от таргета" aria-label="Махни ${esc(x.name)}">✕</button>` : ''}</span>`;
+  const row = (p, l) => { const mine = l.filter(x => x.tr === p.id), n = mine.length, ok = n >= NC_TARGET;
+    return `<div class="nc-p"><div class="row" style="gap:10px"><span class="tt-a" style="width:30px;height:30px">${ttInit(p.name)}</span><b style="flex:1">${esc(p.name.split(' ')[0])}</b><span class="tt-n ${ok ? 'ok' : ''}">${Math.min(n, 99)}/${NC_TARGET}${ok ? ' · 🎉 ' + NC_BONUS + ' €' : ''}</span></div>
+      <div class="nc-bar"><i style="width:${Math.min(100, n / NC_TARGET * 100)}%"></i></div><div class="nc-l">${mine.map(chip).join('') || '<span class="mute" style="font-size:12px">още няма</span>'}</div></div>`; };
+  const other = l => l.filter(x => !team.some(p => p.id === x.tr));
+  return `<style>.nc{border:1px solid var(--line);border-radius:16px;padding:12px 14px;margin:10px 0}.nc-p{padding:8px 0;border-top:1px solid var(--line)}.nc-p:first-of-type{border-top:0}.nc-bar{height:6px;border-radius:3px;background:var(--line);margin:8px 0 6px;overflow:hidden}.nc-bar i{display:block;height:100%;background:#1f9d62}
+    .nc-l{display:flex;flex-wrap:wrap;gap:6px}.nc-c{font-size:12px;padding:3px 8px;border-radius:999px;background:var(--line);display:inline-flex;align-items:center;gap:4px}.nc-x{border:0;background:none;color:var(--mute,#999);cursor:pointer;padding:0 2px;font-size:12px}</style>
+    <div class="nc"><div class="row" style="gap:8px"><b style="flex:1">🎯 Таргет: ${NC_TARGET} нови клиента за ${mn(N.m0)} → бонус ${NC_BONUS} €</b></div>
+    <div class="mute" style="font-size:12px;margin:2px 0 6px">Нов клиент = първата му тренировка изобщо е този месец (не стари и върнали се). Брои се на треньора, при когото е първата тренировка.</div>
+    ${team.map(p => row(p, N.cur)).join('')}${other(N.cur).length ? `<div class="mute" style="font-size:12px;margin-top:6px">Други нови: ${other(N.cur).map(x => esc(x.name)).join(', ')}</div>` : ''}
+    <details style="margin-top:8px"><summary class="mute" style="cursor:pointer;font-size:13px">Нови клиенти през ${mn(N.pm)} · ${N.prev.length}</summary><div style="margin-top:6px">${team.map(p => row(p, N.prev)).join('')}${other(N.prev).length ? `<div class="mute" style="font-size:12px;margin-top:6px">При Аксел / други: ${other(N.prev).map(x => esc(x.name)).join(', ')}</div>` : ''}</div></details></div>`;
 }
 function drawTeamTasks() {
   const el = document.getElementById('ttcard'); if (!el) return;
@@ -4555,9 +4583,14 @@ function drawTeamTasks() {
     ${reqs.length ? `<h3 style="margin:10px 0 4px">Молби към екипа</h3>${reqs.map(k => { const dn = TT.done.filter(x => x.task_id === k.id); const by = dn.map(x => (S.staff.find(p => p.id === x.staff_id) || {}).name || '').filter(Boolean);
       return `<div class="tt-t"><div class="row" style="gap:10px"><div style="flex:1;min-width:0"><b>${esc(k.title.replace(/^📨\s*/, ''))}</b><div class="mute" style="font-size:12px">${esc(k.description || '')} · ${fmt(String(k.created_at).slice(0, 10))}${by.length ? ` · ✓ ${esc(by.join(', '))}` : ''}</div></div>
         ${me && !dn.some(x => x.staff_id === me) ? `<button class="sm pri" data-act="tttog" data-t="${k.id}" data-s="${me}">Готово ✓</button>` : ''}${S.owner || (k.description || '').includes(S.me && S.me.row ? S.me.row.name : '###') ? `<button class="sm" data-act="ttdel" data-id="${k.id}" title="Затвори молбата">✕</button>` : ''}</div></div>`; }).join('')}` : ''}
+    ${ncBlock()}
     ${daily.length ? `<div class="mute" style="font-size:12px;margin:8px 0 2px">Отчитай всеки ден. Целият екип вижда кой е свършил. Чертичките са дните от понеделник до неделя.</div>${daily.map(task).join('')}` : (reqs.length ? '' : '<div class="mute" style="padding:8px 0">Няма задачи.</div>')}</div>`;
 }
 async function ttAct(act, el) {
+  if (act === 'ncx') { if (!S.owner) return; const c = S.clients.find(x => x.id === el.dataset.id); if (!confirm(`${c ? c.name : 'Клиентът'} не е нов клиент (стар/върнал се) и да не се брои за таргета?`)) return;
+    const { data: q } = await sb.from('settings').select('value').eq('key', 'newcl').maybeSingle(); const V = { auto: [], manual: [], ...((q && q.value) || {}) }; V.manual = [...new Set([...(V.manual || []), el.dataset.id])];
+    const r = q ? await sb.from('settings').update({ value: V }).eq('key', 'newcl') : await sb.from('settings').insert({ key: 'newcl', value: V }); if (r.error) return fail(r.error, 'Не се записа');
+    toast('Махнат от таргета'); await ncLoad(); return drawTeamTasks(); }
   if (act === 'tttog') {
     if (!TT.tasks.length) await loadTeamTasks();
     const tid = el.dataset.t, sid = el.dataset.s, t = today(), d = TT.done.find(x => x.task_id === tid && x.staff_id === sid && x.day === t);
@@ -5503,7 +5536,7 @@ document.addEventListener('click', async e => {
       case 'cinvpay': await clientInvoicePay(el.dataset.m); break;
       case 'invdone': case 'invno': await invoiceAct(act, el); break;
       case 'cashgot': case 'cashdel': await cashAct(act, el); break;
-      case 'tttog': case 'ttadd': case 'ttdel': case 'ttreq': await ttAct(act, el); break;
+      case 'tttog': case 'ttadd': case 'ttdel': case 'ttreq': case 'ncx': await ttAct(act, el); break;
       case 'leadst': case 'leadnote': await leadAct(act, el); break;
       case 'weighgo': C.tab = 'prog'; PG.tab = 'weight'; renderClient(); window.scrollTo(0, 0); break;
       case 'csvc': C.svcMode = el.dataset.m; renderClient(); break;
