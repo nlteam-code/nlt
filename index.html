@@ -1149,7 +1149,9 @@ async function finSalary() {
   const mShort = m => ['Яну', 'Фев', 'Мар', 'Апр', 'Май', 'Юни', 'Юли', 'Авг', 'Сеп', 'Окт', 'Ное', 'Дек'][m - 1];
   const totMP = rows.reduce((a, r) => a + Math.round(r.sum || 0) + (/Петя/.test(r.name) ? Math.round(pilSal || 0) : 0), 0);
   const prevMP = rows.reduce((a, r) => a + (histPaid(r.name, PY, PM) || 0), 0);
-  const tot2 = rows.reduce((a, r) => a + Math.round(r.sum || 0) + (/Петя/.test(r.name) ? Math.round(pilSal || 0) : 0), 0) + Math.round(mSal) + Math.round(ownSal);
+  let tot2 = rows.reduce((a, r) => a + Math.round(r.sum || 0) + (/Петя/.test(r.name) ? Math.round(pilSal || 0) : 0), 0) + Math.round(mSal) + Math.round(ownSal);
+  /* бонуси за екипа: 30 масажа → 10% от стойността им; 5 нови клиенти с абонамент → 300 € */
+  const ncM = ncCount(S.pstat && S.pstat.length ? S.pstat : (S.pstat = await loadPstat()), from, to), masB = ms.n >= MAS_TARGET ? Math.round(ms.rev * MAS_PCT) : 0, ncB = ncM.length >= NC_TARGET ? NC_BONUS : 0, bonT = masB + ncB; tot2 += bonT;
   const earnM = LOCS.reduce((a, l) => a + (((EA || {})[l] || {})[from] || 0), 0);
   const okN = FIN.salItems.filter(x => OK[x.k] != null).length, nIt = FIN.salItems.length;
   const stepper = k => { const st = [true, OK[k] != null, !!PD[k]]; const cur = st.indexOf(false); return ['Изчислена', 'Одобрена', PD[k] ? 'Преведена ' + fmt(PD[k]).slice(0, 5) : 'Преведена'].map((l, i) => `<span class="sl-st"><i style="background:${st[i] ? 'var(--ok)' : i === cur ? '#f2b35b' : '#5b606b'}"></i>${l}</span>`).join('<span class="sl-ln"></span>'); };
@@ -1196,6 +1198,9 @@ async function finSalary() {
       <div class="sl-k"><span>Заплати от изработеното</span><b>${earnM ? Math.round(tot2 / earnM * 100) + '%' : '—'}</b><span>${eu(tot2)} от ${eu(earnM)} изработено</span></div>
       <div class="sl-k"><span>Одобрени</span><b>${okN} / ${nIt}</b><div class="sl-prog"><i style="width:${Math.round(okN / nIt * 100)}%"></i></div></div></div>
     <div class="sl-cards">${cards}</div>
+    <div class="sl-sec"><div class="row" style="justify-content:space-between;flex-wrap:wrap"><h2>Бонуси за екипа</h2><b style="font-size:20px">${bonT ? eu(bonT) : 'няма бонус'}</b></div>
+      <div class="sl-minis">${mini('Масажи · ' + MF[M - 1], `${ms.n} / ${MAS_TARGET}`, masB ? `постигнат · ${Math.round(MAS_PCT * 100)}% от ${eu(ms.rev)} = <b>${eu(masB)}</b>` : `не е постигнат · остават ${MAS_TARGET - ms.n}`)}${mini('Нови клиенти с абонамент', `${ncM.length} / ${NC_TARGET}`, ncB ? `постигнат · <b>${eu(NC_BONUS)}</b>` : `не е постигнат · остават ${NC_TARGET - ncM.length}${ncM.length ? ' · ' + ncM.map(x => esc(x.name.split(' - ')[0])).join(', ') : ''}`)}</div>
+      ${bonT ? '<span class="mute" style="font-size:12px">Бонусът е включен в „За превод“.</span>' : ''}</div>
     <div class="row" style="justify-content:flex-end;gap:10px;margin-top:14px;flex-wrap:wrap"><button data-act="finsalokall">Одобри всички</button><button class="pri" data-act="finsalpaid">Отбележи одобрените като преведени</button></div>
     <div class="sl-sec"><div class="row" style="justify-content:space-between;flex-wrap:wrap"><h2>Изработени часове</h2><div class="sl-lg"><span><i style="background:#eb4c51"></i>групови</span><span><i style="background:#4a8fe0"></i>индивидуални</span></div></div>
       <div class="sl-two">${rows.map(r => hrs(r.name)).join('')}</div>
@@ -4676,6 +4681,11 @@ async function loadTeamTasks() {
 }
 /* ── Таргет: нови клиенти (първа тренировка изобщо през месеца; без стари/върнали се) ── */
 const NC_TARGET = 5, NC_BONUS = 300; const MAS_TARGET = 30, MAS_PCT = 0.10;
+function ncCount(P, a, z) {
+  const fp = {}; P.forEach(p => { if (!fp[p.client_id] || p.start_date < fp[p.client_id].start_date) fp[p.client_id] = p; });
+  return Object.values(fp).filter(p => p.start_date >= a && p.start_date <= z).map(p => ({ p, c: S.clients.find(x => x.id === p.client_id) }))
+    .filter(x => x.c && !x.c.massage_only && !/пробен/i.test(x.c.name) && !x.c.legacy_id && x.c.source !== 'pt-minder').map(x => ({ id: x.c.id, name: x.c.name, date: x.p.start_date }));
+}
 async function ncLoad() {
   const t = today(), y = +t.slice(0, 4), m = +t.slice(5, 7), m0 = ymd(new Date(y, m - 1, 1)), pm = ymd(new Date(y, m - 2, 1));
   const P = S.pstat && S.pstat.length ? S.pstat : (S.pstat = await loadPstat());
@@ -4692,11 +4702,13 @@ async function ncLoad() {
 }
 function masBlock(mon) {
   const M = TT.mas; if (!M) return '';
-  const tot = M.n + M.plan, left = Math.max(0, MAS_TARGET - tot), ok = tot >= MAS_TARGET, bonus = Math.round((M.rev + M.planRev) * MAS_PCT), perDay = left ? Math.ceil(left / M.daysLeft * 10) / 10 : 0;
-  return `<div class="nc"><div class="row" style="gap:10px"><b style="flex:1">💆 Таргет за ${mon}: ${MAS_TARGET} масажа → екипът взима ${Math.round(MAS_PCT * 100)}% от стойността им</b><span class="tt-n ${ok ? 'ok' : ''}">${tot}/${MAS_TARGET}${ok ? ' 🎉' : ''}</span></div>
-    <div class="nc-bar"><i style="width:${Math.min(100, M.n / MAS_TARGET * 100)}%"></i><i style="width:${Math.min(100 - Math.min(100, M.n / MAS_TARGET * 100), M.plan / MAS_TARGET * 100)}%;background:#1f9d6255;display:inline-block"></i></div>
-    <div style="font-size:13px">${M.n} направени + ${M.plan} записани${ok ? ` · бонус за екипа ~<b>${bonus} €</b>` : ` · още <b>${left}</b> масажа (~${String(perDay).replace('.', ',')} на ден) · при ${MAS_TARGET} бонусът ще е ~<b>${Math.round(bonus * MAS_TARGET / Math.max(tot, 1))} €</b>`}</div>
-    <div class="mute" style="font-size:12px;margin-top:4px">Броят се масажите в студиото на Лерин 53 (от SimplyBook и приложението). Предложи масаж на всеки клиент след тренировка — 30 мин. частичен е най-лесното начало.</div></div>`;
+  const tot = M.n + M.plan, left = Math.max(0, MAS_TARGET - M.n), ok = M.n >= MAS_TARGET, perDay = left ? Math.ceil(left / M.daysLeft * 10) / 10 : 0, pr = M.n ? M.rev / M.n : 50, bonus = Math.round((ok ? M.rev : pr * MAS_TARGET) * MAS_PCT);
+  const ms = [10, 20, MAS_TARGET].map(k => `<span style="position:absolute;left:${k / MAS_TARGET * 100}%;top:-3px;transform:translateX(-100%);font-size:11px;font-weight:700;color:${M.n >= k ? '#1f9d62' : 'var(--mute,#999)'}">${M.n >= k ? '✓' : ''}${k}</span>`).join('');
+  const hit = M.n >= 20 ? 20 : M.n >= 10 ? 10 : 0;
+  return `<div class="nc"><div class="row" style="gap:10px"><b style="flex:1">💆 Таргет за ${mon}: ${MAS_TARGET} масажа → бонус за екипа ~${bonus} €</b><span class="tt-n ${ok ? 'ok' : ''}">${M.n}/${MAS_TARGET}${ok ? ' 🎉' : ''}</span></div>
+    <div style="position:relative;margin-top:16px">${ms}<div class="nc-bar" style="margin-top:0"><i style="width:${Math.min(100, M.n / MAS_TARGET * 100)}%"></i><i style="width:${Math.max(0, Math.min(100 - M.n / MAS_TARGET * 100, M.plan / MAS_TARGET * 100))}%;background:#1f9d6255"></i></div></div>
+    ${hit && !ok ? `<div style="font-size:13px;font-weight:700;color:#1f9d62;margin-bottom:4px">🎉 Браво — ${hit} масажа! Още ${left} до бонуса.</div>` : ''}
+    <div style="font-size:13px">${ok ? `Таргетът е постигнат — бонус за екипа <b>${Math.round(M.rev * MAS_PCT)} €</b>` : `${M.n} направени${M.plan ? ` + ${M.plan} записани` : ''} · още <b>${left}</b> (~${String(perDay).replace('.', ',')} на ден) до <b>~${bonus} €</b> бонус`}</div></div>`;
 }
 function ncBlock() {
   const N = TT.nc; if (!N) return '';
