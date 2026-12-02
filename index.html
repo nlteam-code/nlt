@@ -119,7 +119,7 @@ label.f input,label.f select{color:var(--ink)}
 .kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-bottom:14px}
 .kpi{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px}
 .kpi .kl{font-size:12px;color:var(--mute)}.kpi .kv{font-size:24px;font-weight:700}.kpi .ks{font-size:12px;color:var(--mute)}
-.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(340px,1fr));gap:12px;margin-bottom:12px}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(340px,1fr));gap:12px;margin-bottom:12px}.cols.dash2{grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:start}@media(max-width:900px){.cols.dash2{grid-template-columns:1fr}}
 .neg{color:var(--bad);font-weight:600}.pos{color:var(--ok);font-weight:600}
 .chips{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px}
 .chips button.on{background:var(--acc);color:var(--acc-ink);border-color:var(--acc)}
@@ -3148,7 +3148,7 @@ async function dashView() {
   $('#main').innerHTML = `
     <div id="lockpis" style="margin-bottom:12px"></div>
     <div class="card" id="paycard" style="margin-bottom:12px">${payCard()}</div>
-    <div class="cols" style="margin-bottom:12px">
+    <div class="cols dash2" style="margin-bottom:12px">
     <div class="card"><h2>Дневна активност</h2>
         ${alocBtns}
         <div class="row" style="margin-bottom:8px"><button class="sm" data-act="aday" data-d="-1">‹</button><b>${dd.toLocaleDateString('bg-BG', { weekday: 'long', day: 'numeric', month: 'long' })}</b><button class="sm" data-act="aday" data-d="1">›</button><button class="sm" data-act="aday" data-d="0">Днес</button></div>
