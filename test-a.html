@@ -4713,6 +4713,40 @@ function ncBlock() {
     ${N.cur.length < NC_TARGET ? `<div style="font-size:13px;margin-top:6px">Още <b>${NC_TARGET - N.cur.length}</b> до бонуса · остават ${TT.mas ? TT.mas.daysLeft : '—'} дни</div>` : ''}
     <details style="margin-top:8px"><summary class="mute" style="cursor:pointer;font-size:13px">Нови клиенти с абонамент през ${mn(N.pm)} · ${N.prev.length}</summary><div class="nc-l" style="margin-top:6px">${N.prev.map(chip).join('') || '<span class="mute" style="font-size:12px">няма</span>'}</div></details></div>${masBlock(mn(N.m0))}`;
 }
+function drawTeamTasks() {
+  const el = document.getElementById('ttcard'); if (!el) return;
+  const t = today(), team = ttTeam(), me = S.me && S.me.row ? S.me.row.id : null, late = new Date().getHours() >= 20;
+  const isReq = k => /^📨/.test(k.title || ''), reqs = TT.tasks.filter(isReq), daily = TT.tasks.filter(k => !isReq(k));
+  const mon0 = addDays(parse(t), -((parse(t).getDay() + 6) % 7)), days = [...Array(7)].map((_, i) => ymd(addDays(mon0, i)));
+  const isDone = (tid, sid, d) => TT.done.find(x => x.task_id === tid && x.staff_id === sid && x.day === d);
+  const task = k => {
+    const doneN = team.filter(p => isDone(k.id, p.id, t)).length, all = doneN === team.length && team.length;
+    const mine = me && team.some(p => p.id === me), myDone = mine && isDone(k.id, me, t);
+    return `<div class="tt-t">
+      <div class="row" style="gap:10px"><div style="flex:1;min-width:0"><b style="font-size:16px">${esc(k.title)}</b>${k.description ? `<div class="mute" style="font-size:12px">${esc(k.description)}</div>` : ''}</div>
+        <span class="tt-n ${all ? 'ok' : ''}">${doneN}/${team.length}</span>${S.owner ? `<button class="sm" data-act="ttdel" data-id="${k.id}" title="Махни задачата">✕</button>` : ''}</div>
+      <div class="tt-p">${team.map(p => { const d = isDone(k.id, p.id, t), cls = d ? 'ok' : late ? 'bad' : '';
+        const can = S.owner || p.id === me;
+        return `<div class="tt-m ${cls}" ${can ? `data-act="tttog" data-t="${k.id}" data-s="${p.id}" style="cursor:pointer"` : ''} title="${d ? 'Свършено в ' + new Date(d.done_at).toTimeString().slice(0, 5) : late ? 'Не е свършено' : 'Още не е отчетено'}">
+          <span class="tt-a">${d ? '✓' : ttInit(p.name)}</span><span class="tt-nm">${esc(p.name.split(' ')[0])}</span>
+          <span class="tt-s">${d ? new Date(d.done_at).toTimeString().slice(0, 5) : late ? 'не е свършено' : 'чака'}</span>
+          <span class="tt-w">${days.map(dd => `<i class="${isDone(k.id, p.id, dd) ? 'on' : dd === t ? 'td' : ''}" title="${['пн', 'вт', 'ср', 'чт', 'пт', 'сб', 'нд'][days.indexOf(dd)]}"></i>`).join('')}</span><span class="tt-s" style="grid-column:1/3">${days.filter(dd => dd <= t && isDone(k.id, p.id, dd)).length}/${days.filter(dd => dd <= t).length} дни тази седмица</span></div>`; }).join('')}</div>
+      ${mine ? `<button class="${myDone ? 'sm' : 'pri'}" style="margin-top:10px;width:100%" data-act="tttog" data-t="${k.id}" data-s="${me}">${myDone ? '✓ Отчетено · отмени' : 'Свърших ✓'}</button>` : ''}
+    </div>`;
+  };
+  el.innerHTML = `<style>.tt-t{padding:10px 0;border-top:1px solid var(--line)}.tt-t:first-of-type{border-top:0}.tt-n{font-weight:700;padding:3px 10px;border-radius:999px;background:var(--line)}.tt-n.ok{background:#1f9d62;color:#fff}
+    .tt-p{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;margin-top:10px}.tt-m{display:grid;grid-template-columns:auto 1fr;grid-template-rows:auto auto auto;column-gap:8px;align-items:center;padding:8px 10px;border:1px solid var(--line);border-radius:14px}
+    .tt-a{grid-row:1/3;width:34px;height:34px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:13px;border:2px solid var(--line)}
+    .tt-m.ok{border-color:#1f9d62}.tt-m.ok .tt-a{background:#1f9d62;border-color:#1f9d62;color:#fff;font-size:17px}.tt-m.bad{border-color:#eb4c51}.tt-m.bad .tt-a{border-color:#eb4c51;color:#eb4c51}
+    .tt-nm{font-weight:600}.tt-s{font-size:11px;color:var(--mute,#999)}.tt-m.ok .tt-s{color:#1f9d62}.tt-m.bad .tt-s{color:#eb4c51}
+    .tt-w{grid-column:1/3;display:flex;gap:3px;margin-top:6px}.tt-w i{flex:1;height:5px;border-radius:3px;background:var(--line)}.tt-w i.on{background:#1f9d62}.tt-w i.td{outline:1px dashed var(--mute,#888)}</style>
+    <div class="card" style="margin-bottom:12px"><div class="row"><h2 style="flex:1;margin:0">Задачи за седмицата <span class="mute" style="font-weight:400">· ${fmt(days[0])}–${fmt(days[6])}</span></h2>${window.Notification && Notification.permission !== 'granted' ? '<button class="sm" data-act="ldnotif" title="Известия за молби и запитвания">🔔 Известия</button>' : ''}<button class="sm" data-act="ttreq">+ Молба към екипа</button>${S.owner ? '<button class="sm" data-act="ttadd">+ Задача</button>' : ''}</div>
+    ${reqs.length ? `<h3 style="margin:10px 0 4px">Молби към екипа</h3>${reqs.map(k => { const dn = TT.done.filter(x => x.task_id === k.id); const by = dn.map(x => (S.staff.find(p => p.id === x.staff_id) || {}).name || '').filter(Boolean);
+      return `<div class="tt-t"><div class="row" style="gap:10px"><div style="flex:1;min-width:0"><b>${esc(k.title.replace(/^📨\s*/, ''))}</b><div class="mute" style="font-size:12px">${esc(k.description || '')} · ${fmt(String(k.created_at).slice(0, 10))}${by.length ? ` · ✓ ${esc(by.join(', '))}` : ''}</div></div>
+        ${me && !dn.some(x => x.staff_id === me) ? `<button class="sm pri" data-act="tttog" data-t="${k.id}" data-s="${me}">Готово ✓</button>` : ''}${S.owner || (k.description || '').includes(S.me && S.me.row ? S.me.row.name : '###') ? `<button class="sm" data-act="ttdel" data-id="${k.id}" title="Затвори молбата">✕</button>` : ''}</div></div>`; }).join('')}` : ''}
+    ${ncBlock()}
+    ${daily.length ? `<div class="mute" style="font-size:12px;margin:8px 0 2px">Отчитай всеки ден. Целият екип вижда кой е свършил. Чертичките са дните от понеделник до неделя.</div>${daily.map(task).join('')}` : (reqs.length ? '' : '<div class="mute" style="padding:8px 0">Няма задачи.</div>')}</div>`;
+}
 async function ttAct(act, el) {
   if (act === 'ncx') { if (!S.owner) return; const c = S.clients.find(x => x.id === el.dataset.id); if (!confirm(`${c ? c.name : 'Клиентът'} не е нов клиент (стар/върнал се) и да не се брои за таргета?`)) return;
     const { data: q } = await sb.from('settings').select('value').eq('key', 'newcl').maybeSingle(); const V = { auto: [], manual: [], ...((q && q.value) || {}) }; V.manual = [...new Set([...(V.manual || []), el.dataset.id])];
