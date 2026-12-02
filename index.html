@@ -2789,6 +2789,7 @@ async function trainerDash() {
   D.bal = bal.data.map(b => ({ c: S.clients.find(c => c.id === b.client_id), bal: Math.round(b.bal * 100) / 100 })).filter(r => r.c && (!S.view || (S.view.locations || []).includes(r.c.location)));
   $('#main').innerHTML = `
     <div id="wkcard"></div>
+    <div id="srcard"></div>
     <div id="ttcard"></div>
     <div id="leadcard"></div>
     <div class="card" style="margin-bottom:12px">${soon}</div>
@@ -3148,6 +3149,7 @@ async function dashView() {
         <div class="row" style="margin-bottom:8px"><button class="sm" data-act="aday" data-d="-1">‹</button><b>${dd.toLocaleDateString('bg-BG', { weekday: 'long', day: 'numeric', month: 'long' })}</b><button class="sm" data-act="aday" data-d="1">›</button><button class="sm" data-act="aday" data-d="0">Днес</button></div>
         <div class="chips">${chip('afilter', 'leads', `${ldN ? '🔴 ' : ''}Запитвания`, D.filter, ` ${ldN}`)}${chip('afilter', 'paid', 'Платени', D.filter, ` ${cnt('paid')}`)}${chip('afilter', 'move', 'Смени на час', D.filter, ` ${cnt('move')}`)}${chip('afilter', 'all', 'Всички', D.filter, ` ${acts.length}`)}${chip('afilter', 'cancel', 'Отказани', D.filter, ` ${cnt('cancel')}`)}${chip('afilter', 'change', 'Сменени', D.filter, ` ${cnt('change')}`)}${chip('afilter', 'activated', 'Нови профили', D.filter, ` ${cnt('activated')}`)}</div>
         <div id="actlist" style="max-height:380px;overflow:auto">${D.filter === 'leads' ? '<div class="mute">Зареждане…</div>' : (shownActs.map(e => feRow(e, FEEDS)).join('') || '<div class="mute">Няма събития за този ден.</div>')}</div></div>
+    <div id="srcard"></div>
     <div id="ttcard"></div></div>
     <div class="card" id="sfcard" style="margin-bottom:12px">${subsFlowCard()}</div>
     <div id="dupcard"></div>
@@ -3692,7 +3694,7 @@ async function clientApp() {
   const c3 = since3m();
   const [pk, bk, cl, set, mm, wl, ch, py, dv, hvv, rv, pq, bq, iq, nq, rvc] = await Promise.all([
     sb.from('package_status').select('*').eq('client_id', me.id).order('end_date', { ascending: false }),
-    sb.from('bookings').select('id,status,late,session_id,created_at,sessions!inner(id,date,start_time,duration_min,kind,title,location,cancelled)').eq('client_id', me.id).gte('sessions.date', t).order('date', { foreignTable: 'sessions' }),
+    sb.from('bookings').select('id,status,late,session_id,created_at,sessions!inner(id,date,start_time,duration_min,kind,title,location,cancelled,series_id)').eq('client_id', me.id).gte('sessions.date', t).order('date', { foreignTable: 'sessions' }),
     sb.from('sessions').select('id,date,start_time,title,location,capacity,kind,cancelled').eq('kind', 'group').eq('cancelled', false).gte('date', t).lte('date', to).order('date').order('start_time'),
     sb.from('settings').select('*'),
     mq, wq,
@@ -3715,6 +3717,7 @@ async function clientApp() {
   } catch (e) { C.chs = []; C.pays = []; C.done = []; C.recent = []; }
   C.massages = (mm && mm.data) || []; C.weights = (wl && wl.data) || [];
   C.wprof = (pq.data || [])[0] || null; C.bons = bq.error ? null : bq.data || []; C.inv = iq.error ? null : iq.data || []; C.nutr = nq.error ? [] : nq.data || [];
+  { const r = await sb.from('sub_requests').select('*').eq('client_id', me.id).order('created_at', { ascending: false }).limit(3).then(x => x, () => ({ data: [] })); C.subr = (r && r.data) || []; }
   C.pkgs = pk.data || []; C.bookings = (bk.data || []).filter(b => b.sessions && b.status === 'booked').sort((a, b) => (a.sessions.date + a.sessions.start_time).localeCompare(b.sessions.date + b.sessions.start_time));
   C.policy = (set.data || []).find(s => s.key === 'policy')?.value || {}; C.wcCfg = (set.data || []).find(s => s.key === 'challenge')?.value || null; C.cv = (set.data || []).find(s => s.key === 'client')?.value || {}; C.bcfg = (set.data || []).find(s => s.key === 'bonus')?.value || {};
   const ids = (cl.data || []).map(s => s.id);
@@ -4223,6 +4226,7 @@ function clientPkg(t, act) {
   ${act.length ? act.map(card).join('') : '<div class="c-empty">Нямаш активен абонамент.<br>Свържи се с клуба, за да го подновиш.</div>'}
   ${old.length ? `<h3 class="c-h">Изтекли</h3>${old.slice(0, 5).map(card).join('')}` : ''}
   <section class="c-card" data-act="cnav" data-t="svc" style="cursor:pointer;display:flex;align-items:center"><div style="flex:1"><div class="c-k">Услуги и цени</div><div class="c-mute" style="font-size:13px">абонаменти, персонални тренировки, масажи</div></div><span class="c-mute">›</span></section>
+  ${clientSubCard(t)}
   ${clientInvoiceCard()}
   ${clientHistory()}`;
 }
@@ -4240,6 +4244,140 @@ function cPkgVisits(t) {
     const inP = rec.filter(x => x.date >= p.start_date && x.date <= p.end_date && (!x.kind || !p.kind || p.kind === x.kind)).sort((a, b) => (a.date + (a.time || '')).localeCompare(b.date + (b.time || '')));
     return `${inP.indexOf(v) + 1}/${p.total} · ${p.package_name || 'абонамент'}`; };
   return seg + `<section class="c-card c-list">${rec.length ? rec.slice(0, 40).map(v => `<div class="c-vrow"><b>${fmt(v.date).slice(0, 5)}</b><div style="flex:1"><div class="c-st">${esc(v.title)}</div><div class="c-ss">${[v.time, v.loc, v.late ? 'късен отказ' : ''].filter(Boolean).map(esc).join(' · ')}</div></div><span class="c-chip">${esc(num(v))}</span></div>`).join('') : '<div class="c-mute" style="padding:6px 0">Още няма посещения.</div>'}</section>`;
+}
+/* ═══ Смяна на абонамента и повтарящите се часове (клиент → заявка → служител одобрява) ═══ */
+const WDN = ['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Нд'], WDL = ['понеделник', 'вторник', 'сряда', 'четвъртък', 'петък', 'събота', 'неделя'];
+const wdOf = d => (parse(d).getDay() + 6) % 7;
+const perWeek = n => Math.max(1, Math.round(Number(n || 0) / 4));
+let SUB = null;
+function clientSubCard(t) {
+  const open = (C.subr || []).find(r => r.status === 'new'), last = (C.subr || [])[0];
+  const st = { approved: 'одобрена ✓', approved_next: 'одобрена ✓ · от следващия абонамент', rejected: 'отказана', done: 'изпълнена ✓' };
+  return `<h3 class="c-h">Абонамент и часове</h3><section class="c-card">
+    ${open ? `<div class="c-note" style="margin:0 0 8px">Заявката ти от ${fmt(ymd(new Date(open.created_at)))} чака потвърждение от треньора.</div><span class="c-chip">${esc(open.slots_text || '')}</span>`
+      : `<div class="c-note" style="margin:0 0 12px">Смени абонамента или избери в кои повтарящи се часове да тренираш.${last && st[last.status] ? `<br><span class="c-mute" style="font-size:13px">Последна заявка: ${st[last.status]}</span>` : ''}</div><button class="c-btn solid wide" data-act="csubstart">Смени абонамента / часовете</button>`}</section>`;
+}
+async function subOpen() {
+  const me = S.me.row, t = today(), loc = me.location || 'Боян Петров';
+  const [pq, sq] = await Promise.all([sb.from('packages').select('id,name,kind,price,sessions,classes,category,active').eq('active', true).order('sort_order'),
+    sb.from('sessions').select('series_id,date,start_time,title,kind,location').not('series_id', 'is', null).eq('cancelled', false).eq('location', loc).gte('date', t).lte('date', ymd(addDays(parse(t), 13))).order('date').order('start_time').limit(1000)]);
+  const ser = {}; (sq.data || []).forEach(x => { if (!ser[x.series_id]) ser[x.series_id] = { id: x.series_id, wd: wdOf(x.date), time: hm(x.start_time), title: x.title || '', kind: x.kind }; });
+  const mine = [...new Set(C.bookings.filter(b => b.sessions && b.sessions.series_id).map(b => b.sessions.series_id))];
+  mine.forEach(id => { if (!ser[id]) { const b = C.bookings.find(x => x.sessions.series_id === id); ser[id] = { id, wd: wdOf(b.sessions.date), time: hm(b.sessions.start_time), title: b.sessions.title || '', kind: b.sessions.kind }; } });
+  const cur = (C.pkgs || []).filter(p => p.start_date <= t && p.end_date >= t).sort((a, b) => b.start_date.localeCompare(a.start_date))[0] || (C.pkgs || [])[0] || null;
+  const pk = (pq.data || []).filter(p => !/open gym/i.test(p.category || '') && Number(p.sessions || p.classes) > 0);
+  SUB = { pk, ser, mine, cur, pick: cur && pk.some(p => p.id === cur.package_id) ? cur.package_id : (pk[0] || {}).id, mode: 'next', keep: new Set(mine), add: new Set(), solo: [], note: '', err: pq.error ? 'Пакетите не се заредиха.' : '' };
+  cSheet('<div id="sub-box"></div>'); subDraw();
+}
+function subCalc() {
+  const p = SUB.pk.find(x => x.id === SUB.pick) || {}, n = Number(p.sessions || p.classes || 0), need = perWeek(n), kind = p.kind || 'group';
+  const curP = Number((SUB.cur && SUB.cur.price) || 0), same = SUB.cur && SUB.cur.package_id === p.id, down = SUB.cur && Number(p.price || 0) < curP;
+  const mode = down ? 'next' : SUB.mode, diff = mode === 'now' && !same ? Math.max(0, Math.round((Number(p.price || 0) - curP) * 100) / 100) : 0;
+  const chosen = kind === 'solo' ? SUB.solo.length : [...SUB.keep].filter(id => (SUB.ser[id] || {}).kind === kind).length + SUB.add.size;
+  return { p, n, need, kind, same, down, mode, diff, chosen };
+}
+function subDraw() {
+  const box = document.getElementById('sub-box'); if (!box || !SUB) return; const nt = document.getElementById('sub-note'); if (nt) SUB.note = nt.value;
+  const K = subCalc(), cur = SUB.cur, sc = box.closest('.c-sheet'), y = sc ? sc.scrollTop : 0;
+  const grp = SUB.pk.filter(p => p.kind === 'group'), solo = SUB.pk.filter(p => p.kind !== 'group');
+  const pbtn = p => { const on = p.id === SUB.pick, isCur = cur && cur.package_id === p.id; return `<button class="sub-p${on ? ' on' : ''}" data-act="csubpk" data-id="${p.id}"><span>${esc(p.name)}<i>${perWeek(p.sessions || p.classes)} пъти седмично</i></span><b>${isCur ? 'текущ' : eur(p.price)}</b></button>`; };
+  const slot = (sv, on, act) => `<button class="sub-s${on ? ' on' : ''}" data-act="${act}" data-s="${sv.id}"><b>${WDN[sv.wd]} ${sv.time}</b><span>${esc(sv.title)}</span></button>`;
+  const cand = Object.values(SUB.ser).filter(sv => sv.kind === K.kind && !SUB.mine.includes(sv.id)).sort((a, b) => a.wd - b.wd || a.time.localeCompare(b.time));
+  const mineL = SUB.mine.map(id => SUB.ser[id]).filter(sv => sv && sv.kind === K.kind).sort((a, b) => a.wd - b.wd || a.time.localeCompare(b.time));
+  const days = [...Array(7)].map((_, i) => i).filter(i => cand.some(sv => sv.wd === i));
+  const okN = K.chosen === K.need;
+  box.innerHTML = `<style>.sub-p,.sub-s{display:flex;justify-content:space-between;align-items:center;gap:10px;width:100%;text-align:left;background:var(--c-card);border:1px solid var(--c-line);border-radius:14px;padding:11px 14px;color:var(--c-ink);font:inherit;min-height:48px;cursor:pointer}
+    .sub-p i{display:block;font-style:normal;font-size:12px;color:var(--c-mute)}.sub-p.on,.sub-s.on{border:2px solid var(--c-coral);background:rgba(235,76,81,.12)}.sub-s{flex-direction:column;align-items:flex-start;gap:2px;padding:9px 12px}.sub-s span{font-size:12px;color:var(--c-mute)}
+    .sub-g{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:8px}.sub-l{font-size:12px;color:var(--c-mute);text-transform:uppercase;letter-spacing:.06em;margin:14px 0 8px}.c-in{background:var(--c-card);border:1px solid var(--c-line);border-radius:12px;padding:11px;color:var(--c-ink);font:inherit;min-height:44px}.sub-cnt{font-weight:700;color:${okN ? 'var(--c-ok,#5fbf8a)' : 'var(--c-orange,#f2b35b)'}}</style>
+    <h3 class="c-sheet-t">Абонамент и часове</h3>
+    ${cur ? `<div class="c-mute" style="font-size:13px">Сега: ${esc(cur.package_name || 'абонамент')} · ${fmt(cur.start_date)}–${fmt(cur.end_date)} · направени ${cur.used}/${cur.total}</div>` : ''}
+    ${SUB.err ? `<div class="c-note">${SUB.err}</div>` : ''}
+    ${grp.length ? `<div class="sub-l">Тренировки в група</div><div style="display:flex;flex-direction:column;gap:8px">${grp.map(pbtn).join('')}</div>` : ''}
+    ${solo.length ? `<div class="sub-l">Персонални</div><div style="display:flex;flex-direction:column;gap:8px">${solo.map(pbtn).join('')}</div>` : ''}
+    ${!K.same ? `<div class="sub-l">От кога</div><div class="c-seg" style="margin:0"><button class="${K.mode === 'next' ? 'on' : ''}" data-act="csubmode" data-m="next">От следващия абонамент</button><button class="${K.mode === 'now' ? 'on' : ''}" data-act="csubmode" data-m="now" ${K.down ? 'disabled title="По-малък абонамент — само от следващия"' : ''}>Веднага</button></div>
+      <div class="c-note" style="margin:8px 0 0">${K.down ? 'По-малък абонамент може да започне само от следващия месец.' : K.mode === 'now' ? `Направените ${cur ? cur.used : 0} посещения се прехвърлят — остават ${Math.max(0, K.n - (cur ? cur.used : 0))} от ${K.n}. <b>Доплащаш ${eur(K.diff)}</b>.` : `Новата цена (${eur(K.p.price)}) влиза при подновяването${cur ? ' след ' + fmt(cur.end_date) : ''}.`}</div>` : ''}
+    <div class="sub-l">Повтарящи се часове · <span class="sub-cnt">избрани ${K.chosen} от ${K.need}</span></div>
+    ${K.kind === 'solo' ? `<div class="c-note" style="margin:0 0 8px">Избери ден и час за персоналните тренировки (${K.need} пъти седмично).</div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap"><select id="sub-wd" class="c-in" style="flex:1;min-width:120px">${WDL.slice(0, 6).map((d, i) => `<option value="${i}">${d}</option>`).join('')}</select><select id="sub-tm" class="c-in" style="flex:1;min-width:100px">${[...Array(15)].map((_, i) => { const h = String(6 + i).padStart(2, '0'); return `<option>${h}:30</option>`; }).join('')}</select><button class="c-btn sm" data-act="csubsolo">Добави</button></div>
+      <div class="sub-g" style="margin-top:8px">${SUB.solo.map((x, i) => `<button class="sub-s on" data-act="csubsolodel" data-i="${i}"><b>${WDN[x.wd]} ${x.time}</b><span>натисни за махане</span></button>`).join('')}</div>`
+      : `${mineL.length ? `<div class="c-mute" style="font-size:13px;margin-bottom:6px">Сегашните ти часове — натисни, за да се махнеш:</div><div class="sub-g">${mineL.map(sv => slot(sv, SUB.keep.has(sv.id), 'csubkeep')).join('')}</div>` : ''}
+      <div class="c-mute" style="font-size:13px;margin:10px 0 6px">${mineL.length ? 'Добави нови часове:' : 'Избери часовете, в които ще тренираш:'}</div>
+      ${days.map(i => `<div style="font-size:13px;font-weight:600;margin:8px 0 6px">${WDL[i]}</div><div class="sub-g">${cand.filter(sv => sv.wd === i).map(sv => slot(sv, SUB.add.has(sv.id), 'csubadd')).join('')}</div>`).join('') || '<div class="c-mute">Няма повтарящи се часове в обекта.</div>'}`}
+    <label for="sub-note" class="c-mute" style="display:block;font-size:13px;margin:14px 0 6px">Бележка към треньора (по желание)</label>
+    <input id="sub-note" class="c-in" style="width:100%;box-sizing:border-box" value="${esc(SUB.note)}" placeholder="напр. от другата седмица">
+    <button class="c-btn solid wide" style="margin-top:14px;width:100%" data-act="csubsend" ${okN ? '' : 'disabled'}>${okN ? 'Изпрати заявката' : `Избери ${K.need} ${K.need === 1 ? 'час' : 'часа'} седмично`}</button>`;
+  if (sc) sc.scrollTop = y;
+}
+async function subSend() {
+  if (S.previewClient) return toast('Само преглед — заявката е изключена.');
+  const nt = document.getElementById('sub-note'); if (nt) SUB.note = nt.value; const K = subCalc(); if (K.chosen !== K.need) return toast(`Избери ${K.need} часа седмично.`);
+  const me = S.me.row, keep = [...SUB.keep], rem = SUB.mine.filter(id => (SUB.ser[id] || {}).kind === K.kind && !SUB.keep.has(id)), add = [...SUB.add];
+  const lbl = id => { const v = SUB.ser[id]; return v ? `${WDN[v.wd]} ${v.time}` : ''; };
+  const final = K.kind === 'solo' ? SUB.solo.map(x => `${WDN[x.wd]} ${x.time}`) : keep.filter(id => (SUB.ser[id] || {}).kind === K.kind).concat(add).map(lbl);
+  const txt = `${K.same ? 'същият абонамент' : (K.p.name || '') + (K.mode === 'now' ? ' · веднага' : ' · от следващия')} · часове: ${final.join(', ')}${K.diff ? ` · доплаща ${eur(K.diff)}` : ''}`;
+  const { error } = await sb.from('sub_requests').insert({ client_id: me.id, cur_pkg: SUB.cur ? SUB.cur.id : null, new_package_id: K.same ? null : K.p.id, mode: K.mode, add_series: add, remove_series: rem, slots_text: txt, note: SUB.note || null, diff: K.diff });
+  if (error) return fail(error, 'Заявката не се изпрати');
+  closeSheet(); SUB = null; toast('Заявката е изпратена — треньорът ще я потвърди'); clientApp();
+}
+async function subAct(act, el) {
+  if (act === 'csubstart') return subOpen();
+  if (!SUB) return;
+  if (act === 'csubpk') { SUB.pick = el.dataset.id; const K = subCalc(); if (K.kind === 'solo') { SUB.add.clear(); } }
+  else if (act === 'csubmode') SUB.mode = el.dataset.m;
+  else if (act === 'csubkeep') { const id = el.dataset.s; SUB.keep.has(id) ? SUB.keep.delete(id) : SUB.keep.add(id); }
+  else if (act === 'csubadd') { const id = el.dataset.s; SUB.add.has(id) ? SUB.add.delete(id) : SUB.add.add(id); }
+  else if (act === 'csubsolo') { const wd = +($('#sub-wd') || {}).value, tm = ($('#sub-tm') || {}).value; if (tm && !SUB.solo.some(x => x.wd === wd && x.time === tm)) SUB.solo.push({ wd, time: tm }); }
+  else if (act === 'csubsolodel') SUB.solo.splice(+el.dataset.i, 1);
+  else if (act === 'csubsend') return subSend();
+  subDraw();
+}
+/* ── служители: заявките в Обобщение ── */
+let SR = [];
+async function srLoad() {
+  const el = document.getElementById('srcard'); if (!el) return;
+  const { data, error } = await sb.from('sub_requests').select('*').in('status', ['new', 'approved_next']).order('created_at').limit(50); if (error) { el.innerHTML = ''; return; }
+  SR = data || []; await srReconcile(); srDraw();
+}
+/* одобрена смяна „от следващия абонамент“: щом се появи подновеният абонамент, той става новия пакет */
+async function srReconcile() {
+  for (const r of SR.filter(x => x.status === 'approved_next' && x.new_package_id)) {
+    const P = (S.pstat || []).filter(p => p.client_id === r.client_id), cur = P.find(p => p.id === r.cur_pkg); if (!cur) continue;
+    const nx = P.filter(p => p.start_date > cur.start_date && p.kind === cur.kind).sort((a, b) => a.start_date.localeCompare(b.start_date))[0]; if (!nx) continue;
+    const np = S.packages.find(q => q.id === r.new_package_id); if (!np) continue;
+    if (nx.package_id !== np.id) { const u = { package_id: np.id, total: np.sessions || np.classes }; if (canPrice()) u.price = np.price; const { error } = await sb.from('client_packages').update(u).eq('id', nx.id); if (error) continue; }
+    await sb.from('sub_requests').update({ status: 'done', handled_at: new Date().toISOString() }).eq('id', r.id); r.status = 'done';
+    logEvent('change', `${cname(r.client_id)}: новият абонамент е ${np.name} (по заявка)`);
+  }
+  SR = SR.filter(x => x.status === 'new' || x.status === 'approved_next');
+}
+function srDraw() {
+  const el = document.getElementById('srcard'); if (!el) return; const nw = SR.filter(x => x.status === 'new');
+  const vis = r => { const c = S.clients.find(x => x.id === r.client_id); return !S.view || !c || (S.view.locations || []).includes(c.location); };
+  const L = nw.filter(vis); if (!L.length) { el.innerHTML = ''; return; }
+  const pkN = id => (S.packages.find(p => p.id === id) || {}).name || '';
+  el.innerHTML = `<div class="card" style="margin-bottom:12px"><div class="row"><h2 style="flex:1;margin:0">Заявки за смяна на абонамент / часове</h2><span class="chip bad">${L.length}</span></div>
+    ${L.map(r => { const c = S.clients.find(x => x.id === r.client_id) || {}, cur = (S.pstat || []).find(p => p.id === r.cur_pkg);
+      return `<div style="border-top:1px solid var(--line);padding:12px 0;display:flex;flex-direction:column;gap:6px"><div class="row" style="gap:8px"><b style="flex:1"><a data-act="client" data-id="${c.id}">${esc(c.name || '')}</a> <span class="mute" style="font-weight:400">· ${esc(c.location || '')}</span></b><span class="mute" style="font-size:12px">${fmt(ymd(new Date(r.created_at)))}</span></div>
+        <div style="font-size:14px">${cur ? esc(cur.package_name || '') + ` (${cur.used}/${cur.total})` : '—'}${r.new_package_id ? ` → <b>${esc(pkN(r.new_package_id))}</b> · ${r.mode === 'now' ? 'веднага' : 'от следващия'}` : ''}${Number(r.diff) > 0 ? ` · <b style="color:#f2b35b">доплаща ${eur(r.diff)}</b>` : ''}</div>
+        <div class="mute" style="font-size:13px">${esc(r.slots_text || '')}</div>${r.note ? `<div style="font-size:13px">„${esc(r.note)}“</div>` : ''}
+        <div class="row" style="gap:8px"><button class="pri sm" data-act="srok" data-id="${r.id}">Одобри</button><button class="sm" data-act="srno" data-id="${r.id}">Откажи</button></div></div>`; }).join('')}</div>`;
+}
+async function srAct(act, el) {
+  const r = SR.find(x => String(x.id) === el.dataset.id); if (!r) return;
+  if (act === 'srno') { if (!confirm(`Да откажа заявката на ${cname(r.client_id)}?`)) return; await sb.from('sub_requests').update({ status: 'rejected', handled_at: new Date().toISOString(), handled_by: S.me.row.id }).eq('id', r.id); logEvent('change', `Отказана заявка за смяна: ${cname(r.client_id)}`); return srLoad(); }
+  const cur = (S.pstat || []).find(p => p.id === r.cur_pkg), np = r.new_package_id ? S.packages.find(p => p.id === r.new_package_id) : null, t = today();
+  if (!confirm(`Одобряване: ${cname(r.client_id)}\n${r.slots_text || ''}\n\nЧасовете се сменят в графика${np ? ' и абонаментът се променя' : ''}. Продължи?`)) return;
+  const from = r.mode === 'next' && cur && np ? ymd(addDays(parse(cur.end_date), 1)) : t;
+  if (np && r.mode === 'now' && cur) { const u = { package_id: np.id, total: np.sessions || np.classes }; if (canPrice()) u.price = np.price; else if (Number(r.diff) > 0) await sb.from('charges').insert({ client_id: r.client_id, date: t, amount: r.diff, note: `Доплащане: смяна на ${cur.package_name || 'абонамент'} → ${np.name}` });
+    const { error } = await sb.from('client_packages').update(u).eq('id', cur.id); if (error) return fail(error, 'Абонаментът не се смени'); }
+  let rm = 0, ad = 0;
+  for (const sid of r.remove_series || []) { const { data: fut } = await sb.from('sessions').select('id').eq('series_id', sid).gte('date', from).eq('cancelled', false); const fids = (fut || []).map(x => x.id);
+    for (let i = 0; i < fids.length; i += 200) { const { data: bks } = await sb.from('bookings').select('id').eq('client_id', r.client_id).in('session_id', fids.slice(i, i + 200)).eq('status', 'booked'); for (const b of bks || []) { const { error } = await sb.rpc('unbook', { p_booking: b.id }); if (!error) rm++; } }
+    await sb.from('series_members').delete().match({ series_id: sid, client_id: r.client_id }).then(() => { }, () => { }); }
+  for (const sid of r.add_series || []) { const { data: fut } = await sb.from('sessions').select('id,kind').eq('series_id', sid).gte('date', from).eq('cancelled', false).order('date'); for (const f of fut || []) if (await bookClient(f.id, r.client_id, true, true)) ad++; await seriesJoin(sid, r.client_id, (fut && fut[0] && fut[0].kind) || 'group'); }
+  await sb.from('sub_requests').update({ status: np && r.mode === 'next' ? 'approved_next' : 'approved', handled_at: new Date().toISOString(), handled_by: S.me.row.id }).eq('id', r.id);
+  logEvent('change', `Одобрена заявка: ${cname(r.client_id)} · ${r.slots_text || ''} (махнати ${rm}, добавени ${ad} часа)`);
+  S.pstat = await loadPstat(); toast(`Одобрено · махнати ${rm}, добавени ${ad} часа${/персонал|solo/i.test(r.slots_text || '') ? '' : ''}`); srLoad();
 }
 /* ── заявка за фактура (само клиенти с попълнена „Фирма за фактура") ── */
 const INV_PAY = { cash: 'в брой', bank: 'по банков път' };
@@ -4534,6 +4672,7 @@ async function loadTeamTasks() {
   if (tq.error || dq.error) { el.innerHTML = ''; return; }
   TT.tasks = tq.data || []; TT.done = dq.data || []; drawTeamTasks();
   ncLoad().then(() => drawTeamTasks()).catch(() => { });
+  srLoad().catch(() => { });
 }
 /* ── Таргет: нови клиенти (първа тренировка изобщо през месеца; без стари/върнали се) ── */
 const NC_TARGET = 5, NC_BONUS = 300;
@@ -5510,6 +5649,8 @@ document.addEventListener('click', async e => {
       case 'cnav': C.tab = el.dataset.t; renderClient(); window.scrollTo(0, 0); break;
       case 'pzgo': await pauseApply(el.dataset.k); break;
       case 'cinvstart': C.invPick = true; clientApp(); break;
+      case 'csubstart': case 'csubpk': case 'csubmode': case 'csubkeep': case 'csubadd': case 'csubsolo': case 'csubsolodel': case 'csubsend': await subAct(act, el); break;
+      case 'srok': case 'srno': await srAct(act, el); break;
       case 'cinvreq': await clientInvoiceReq(el.dataset.m); break;
       case 'cinvpay': await clientInvoicePay(el.dataset.m); break;
       case 'invdone': case 'invno': await invoiceAct(act, el); break;
