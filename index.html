@@ -3739,6 +3739,7 @@ async function clientApp() {
   C.massages = (mm && mm.data) || []; C.weights = (wl && wl.data) || [];
   C.wprof = (pq.data || [])[0] || null; C.bons = bq.error ? null : bq.data || []; C.inv = iq.error ? null : iq.data || []; C.nutr = nq.error ? [] : nq.data || [];
   if (C.pushOn == null) C.pushOn = await pushState();
+  if (IN_APP && !S.previewClient && S.me.row && !S.me.row.app_seen_at) { sb.rpc('mark_app_seen').then(() => { }, () => { }); S.me.row.app_seen_at = new Date().toISOString(); }
   { const r = await sb.from('sub_requests').select('*').eq('client_id', me.id).order('created_at', { ascending: false }).limit(3).then(x => x, () => ({ data: [] })); C.subr = (r && r.data) || []; }
   C.pkgs = pk.data || []; C.bookings = (bk.data || []).filter(b => b.sessions && b.status === 'booked').sort((a, b) => (a.sessions.date + a.sessions.start_time).localeCompare(b.sessions.date + b.sessions.start_time));
   C.policy = (set.data || []).find(s => s.key === 'policy')?.value || {}; C.wcCfg = (set.data || []).find(s => s.key === 'challenge')?.value || null; C.cv = (set.data || []).find(s => s.key === 'client')?.value || {}; C.bcfg = (set.data || []).find(s => s.key === 'bonus')?.value || {};
@@ -3967,9 +3968,19 @@ const PUSH_OK = () => 'serviceWorker' in navigator && 'PushManager' in window &&
 const IS_IOS = /iPhone|iPad|iPod/.test(navigator.userAgent), IS_PWA = (window.matchMedia && matchMedia('(display-mode: standalone)').matches) || navigator.standalone === true;
 async function pushState() { try { if (!PUSH_OK() || Notification.permission !== 'granted') return false; const r = await navigator.serviceWorker.getRegistration('/'); const s = r && await r.pushManager.getSubscription(); return !!s; } catch (e) { return false; } }
 function pushCard() {
-  if (S.previewClient || C.pushOn) return ''; try { if (localStorage.getItem('nlt-push-x')) return ''; } catch (e) { }
+  if (S.previewClient || C.pushOn || IN_APP) return ''; try { if (localStorage.getItem('nlt-push-x')) return ''; } catch (e) { }
   const ios = IS_IOS && !IS_PWA; if (!ios && (!PUSH_OK() || Notification.permission === 'denied')) return '';
   return `<section class="c-card" style="display:flex;gap:12px;align-items:center"><div style="font-size:26px" aria-hidden="true">🔔</div><div style="flex:1"><b>Включи известията</b><div class="c-mute" style="font-size:13px;margin-top:2px">${ios ? 'На iPhone: натисни <b>Сподели</b> → „Добави към началния екран“ и отвори NLT от иконата. После включи известията оттук.' : 'Напомняния за тренировките и абонамента направо на телефона.'}</div></div>${ios ? '' : '<button class="c-btn solid sm" data-act="cpushon">Включи</button>'}<button class="c-btn sm" data-act="cpushx" aria-label="Скрий" style="padding:0 12px">✕</button></section>`;
+}
+/* ── iPhone приложението NLTEAM: банер в браузъра, докато клиентът не влезе веднъж от приложението ── */
+const IN_APP = /NLTApp/.test(navigator.userAgent) || !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform());
+const APPSTORE = 'https://apps.apple.com/bg/app/nlteam/id6831500474';
+function appCard() {
+  const me = S.me && S.me.row; if (IN_APP || !me || me.app_seen_at || /Android/i.test(navigator.userAgent)) return '';
+  return `<a class="c-card" href="${APPSTORE}" target="_blank" rel="noopener" style="display:flex;gap:14px;align-items:center;text-decoration:none;color:inherit;border:1px solid var(--c-coral)">
+    <img src="/icon-192.png" alt="" width="52" height="52" style="border-radius:13px;flex:none">
+    <div style="flex:1"><b>NLTEAM вече е в App Store</b><div class="c-mute" style="font-size:13px;margin-top:2px">Свали приложението за iPhone — влизаш със същия имейл и парола.</div></div>
+    <span class="c-btn solid sm" style="flex:none">Свали</span></a>`;
 }
 function b64u(k) { const p = '='.repeat((4 - k.length % 4) % 4), b = atob((k + p).replace(/-/g, '+').replace(/_/g, '/')); return Uint8Array.from([...b].map(c => c.charCodeAt(0))); }
 async function pushOn() {
@@ -4052,6 +4063,7 @@ function clientHome(me, t, act) {
       ${main ? pkgStrip(main) : ''}
       ${warn.length ? pkgWarn(warn, main) : ''}</section>`}
   ${massageCard(t)}
+  ${appCard()}
   ${pushCard()}
   ${massagePromo(t)}
   ${reviewCard()}
