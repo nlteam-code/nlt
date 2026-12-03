@@ -2230,12 +2230,19 @@ function drawClients() {
     <div class="chips" style="margin-bottom:8px"><button class="${S.csts.length ? '' : 'on'}" data-act="cstat" data-k="all">Всички${S.owner ? ` · ${base.length}` : ''}</button>${Object.entries(CST).map(([k, l]) => `<button class="${S.csts.includes(k) ? 'on' : ''}" data-act="cstat" data-k="${k}">${l}${S.owner ? ` · ${cnt(k)}` : ''}</button>`).join('')}</div>
     <div class="mute" style="margin-bottom:6px">${S.owner ? `${list.length} клиента` : 'Клиенти'}${S.csts.length ? ' · ' + S.csts.map(k => CST[k]).join(', ') : ''}${S.cloc !== 'all' ? ' · ' + esc(S.cloc) : ''}</div>
     <div class="tw"><table><thead><tr>${th('name', 'Име')}${th('st', 'Статус')}${th('loc', 'Обект')}${th('ph', 'Телефон')}${th('pkg', 'Пакет')}${th('prof', 'Профил', 'Активирал профила си в приложението')}</tr></thead><tbody>
-    ${list.slice(0, 400).map(c => { const k = cstat(c); return `<tr class="click" data-act="client" data-id="${c.id}"><td>${esc(c.name)}</td><td><span class="chip ${stCls[k]}">${CST[k]}</span>${k === 'check' ? `<div class="mute" style="font-size:11px;margin-top:2px">${esc(creason(c))}</div>` : ''}</td><td>${esc(c.location || '–')}</td><td>${esc(c.phone || '')}</td><td>${pkgChip(curPkg(c.id))}</td><td>${c.user_id ? '<span class="chip ok" title="Активирал профила си">✓</span>' : ''}</td></tr>`; }).join('')}
+    ${list.slice(0, 400).map(c => { const k = cstat(c); return `<tr class="click" data-act="client" data-id="${c.id}"><td>${esc(c.name)}</td><td><span class="chip ${stCls[k]}">${CST[k]}</span>${k === 'check' ? `<div class="mute" style="font-size:11px;margin-top:2px">${esc(creason(c))}</div>` : ''}</td><td>${esc(c.location || '–')}</td><td>${esc(showPh(c))}</td><td>${pkgChip(curPkg(c.id))}</td><td>${c.user_id ? '<span class="chip ok" title="Активирал профила си">✓</span>' : ''}</td></tr>`; }).join('')}
     </tbody></table></div>`;
   const qi = $('#cq'); qi.oninput = e => { S.q = e.target.value; const pos = e.target.selectionStart; drawClients(); const n = $('#cq'); n.focus(); n.setSelectionRange(pos, pos); };
   $('#cf').onchange = e => { S.cfilter = e.target.value; drawClients(); };
 }
+/* ── защита на клиентските данни: служителите виждат телефон/имейл скрити, „Покажи“ се записва ── */
+const PHM = p => { const d = String(p || '').trim(); return !d ? '' : d.length > 6 ? d.slice(0, 4) + ' •••• ' + d.slice(-2) : '••••'; };
+const EMM = e => { const d = String(e || '').trim(), i = d.indexOf('@'); return !d ? '' : i > 2 ? d.slice(0, 2) + '•••' + d.slice(i) : '•••' + d.slice(Math.max(0, i)); };
+const canSeeContact = c => S.owner || !c || (S.revealed && S.revealed.has(c.id));
+const showPh = c => c ? (canSeeContact(c) ? (c.phone || '') : PHM(c.phone)) : '';
+function accLog(kind, cid) { if (S.realOwner || !S.me || !S.me.row || S.me.role === 'client') return; sb.from('access_log').insert({ staff_id: S.me.row.id, client_id: cid || null, kind }).then(() => { }, () => { }); }
 async function openClient(id, tab) {
+  accLog('open', id);
   const [c, cp, pay, chg, bk, hist, hv, hm2, arq] = await Promise.all([
     sb.from('clients').select('*').eq('id', id).single(),
     sb.from('package_status').select('*').eq('client_id', id).order('end_date', { ascending: false }),
@@ -2274,8 +2281,8 @@ async function openClient(id, tab) {
     <div class="cpane" data-p="profile" ${T === 'profile' ? '' : 'hidden'}>
     <div class="grid2">
       <label class="f">Име<input id="c-name" value="${esc(x.name)}"></label>
-      <label class="f">Телефон<input id="c-phone" value="${esc(x.phone || '')}"></label>
-      <label class="f">Имейл<input id="c-email" value="${esc(x.email || '')}"><button type="button" class="sm" style="margin-top:4px;align-self:flex-start" data-act="cinvite">Изпрати покана</button></label>
+      ${canSeeContact(x) ? `<label class="f">Телефон<input id="c-phone" value="${esc(x.phone || '')}"></label>` : `<label class="f">Телефон<span class="row" style="gap:6px"><input id="c-phone" value="${esc(PHM(x.phone))}" disabled data-masked="1" style="flex:1"><button type="button" class="sm" data-act="revph" data-id="${x.id}">Покажи</button></span></label>`}
+      <label class="f">Имейл<input id="c-email" value="${esc(canSeeContact(x) ? x.email || '' : EMM(x.email))}"${canSeeContact(x) ? '' : ' disabled data-masked="1"'}><button type="button" class="sm" style="margin-top:4px;align-self:flex-start" data-act="cinvite">Изпрати покана</button></label>
       <label class="f">Локация<select id="c-loc">${LOCS.map(l => `<option ${l === x.location ? 'selected' : ''}>${l}</option>`).join('')}</select></label>
       <label class="f">Препоръчан от<select id="c-ref"><option value="">— никой —</option>${S.clients.filter(c => c.id !== x.id).slice().sort((a, b) => a.name.localeCompare(b.name, 'bg')).map(c => `<option value="${c.id}" ${c.id === x.referred_by ? 'selected' : ''}>${esc(c.name)}</option>`).join('')}</select></label>
       <label class="f">Откъде идва<select id="c-src">${['Уебсайт', 'Препоръка', 'Instagram', 'Facebook', 'Google', 'Друго'].map(v => `<option ${v === (x.source || 'Уебсайт') ? 'selected' : ''}>${v}</option>`).join('')}</select></label>
@@ -2475,6 +2482,7 @@ async function pauseApply(k) {
 }
 async function saveClient() {
   const p = { name: $('#c-name').value.trim(), phone: $('#c-phone').value.trim() || null, email: $('#c-email').value.trim() || null, location: $('#c-loc').value, status: ['Wait', 'Single'].includes($('#c-st').value) ? 'Active' : $('#c-st').value, source: $('#c-src') ? $('#c-src').value : undefined, referred_by: $('#c-ref') ? ($('#c-ref').value || null) : undefined, notes: $('#c-notes').value.trim() || null, invoice_company: $('#c-inv') ? ($('#c-inv').value.trim() || null) : undefined };
+  if ($('#c-phone').dataset.masked) delete p.phone; if ($('#c-email').dataset.masked) delete p.email;
   if (!p.name) return toast('Името е задължително.');
   const { error } = await sb.from('clients').update(p).eq('id', cid());
   if (error) return fail(error, 'Не се записа');
@@ -3161,7 +3169,7 @@ async function dashView() {
         <div class="row" style="margin-bottom:8px"><button class="sm" data-act="aday" data-d="-1">‹</button><b>${dd.toLocaleDateString('bg-BG', { weekday: 'long', day: 'numeric', month: 'long' })}</b><button class="sm" data-act="aday" data-d="1">›</button><button class="sm" data-act="aday" data-d="0">Днес</button></div>
         <div class="chips">${chip('afilter', 'leads', `${ldN ? '🔴 ' : ''}Запитвания`, D.filter, ` ${ldN}`)}${chip('afilter', 'paid', 'Платени', D.filter, ` ${cnt('paid')}`)}${chip('afilter', 'move', 'Смени на час', D.filter, ` ${cnt('move')}`)}${chip('afilter', 'all', 'Всички', D.filter, ` ${acts.length}`)}${chip('afilter', 'cancel', 'Отказани', D.filter, ` ${cnt('cancel')}`)}${chip('afilter', 'change', 'Сменени', D.filter, ` ${cnt('change')}`)}${chip('afilter', 'activated', 'Нови профили', D.filter, ` ${cnt('activated')}`)}</div>
         <div id="actlist" style="max-height:380px;overflow:auto">${D.filter === 'leads' ? '<div class="mute">Зареждане…</div>' : (shownActs.map(e => feRow(e, FEEDS)).join('') || '<div class="mute">Няма събития за този ден.</div>')}</div></div>
-    <div style="display:flex;flex-direction:column;gap:12px;min-width:0"><div id="srcard"></div><div id="ttcard"></div></div></div>
+    <div style="display:flex;flex-direction:column;gap:12px;min-width:0"><div id="srcard"></div><div id="accard"></div><div id="ttcard"></div></div></div>
     <div class="card" id="sfcard" style="margin-bottom:12px">${subsFlowCard()}</div>
     <div id="dupcard"></div>
     <div id="invcard"></div>
@@ -4368,6 +4376,18 @@ async function subAct(act, el) {
 }
 /* ── служители: заявките в Обобщение ── */
 let SR = [];
+/* собственик: кой колко клиентски профила/телефона е отварял за 24 ч; червено при необичайно много */
+const ACC_MAX = { open: 40, phone: 15 };
+async function accLoad() {
+  const el = document.getElementById('accard'); if (!el) return;
+  const { data } = await sb.from('access_log').select('staff_id,kind,at').gte('at', new Date(Date.now() - 864e5).toISOString()).limit(5000);
+  const by = {}; (data || []).forEach(r => { const b = by[r.staff_id] = by[r.staff_id] || { open: 0, phone: 0 }; if (b[r.kind] != null) b[r.kind]++; });
+  const rows = Object.entries(by).map(([id, b]) => ({ n: ((S.staff.find(x => x.id === id) || {}).name || '?').split(' ')[0], ...b, bad: b.open > ACC_MAX.open || b.phone > ACC_MAX.phone })).sort((a, b) => b.open - a.open);
+  const bad = rows.some(r => r.bad);
+  el.innerHTML = `<div class="card" style="padding:14px 16px${bad ? ';border:1px solid #eb4c51' : ''}"><div class="row" style="gap:8px"><b style="flex:1">${bad ? '⚠️ ' : '🔒 '}Достъп до клиенти · последните 24 ч</b><span class="mute" style="font-size:12px">профили · телефони</span></div>
+    ${rows.length ? rows.map(r => `<div class="row" style="gap:8px;margin-top:6px;font-size:14px${r.bad ? ';color:#eb4c51;font-weight:700' : ''}"><span style="flex:1">${esc(r.n)}</span><span>${r.open} профила · ${r.phone} телефона</span></div>`).join('') : '<div class="mute" style="font-size:13px;margin-top:6px">Няма отворени клиентски профили от служители.</div>'}
+    ${bad ? `<div style="font-size:12px;margin-top:6px;color:#eb4c51">Необичайно много за един ден (над ${ACC_MAX.open} профила или ${ACC_MAX.phone} телефона).</div>` : ''}</div>`;
+}
 async function srLoad() {
   const el = document.getElementById('srcard'); if (!el) return;
   const { data, error } = await sb.from('sub_requests').select('*').in('status', ['new', 'approved_next']).order('created_at').limit(50); if (error) { el.innerHTML = ''; return; }
@@ -4708,6 +4728,7 @@ async function loadTeamTasks() {
   TT.tasks = tq.data || []; TT.done = dq.data || []; drawTeamTasks();
   ncLoad().then(() => drawTeamTasks()).catch(() => { });
   srLoad().catch(() => { });
+  if (S.owner) accLoad().catch(() => { });
 }
 /* ── Таргет: нови клиенти (първа тренировка изобщо през месеца; без стари/върнали се) ── */
 const NC_TARGET = 5, NC_BONUS = 300; const MAS_TARGET = 30, MAS_PCT = 0.10;
@@ -4867,7 +4888,7 @@ async function loadWeekCard() {
   const fresh = chk.filter(x => x.d >= 8 && x.d <= 14);
   const g = (a, b) => { const p = b ? Math.round((a - b) / b * 100) : 0; return `<b style="color:var(--${p >= 0 ? 'ok' : 'bad'})">${p > 0 ? '+' : p < 0 ? '−' : ''}${Math.abs(p)}%</b>`; };
   const kp = (l, v, sub) => `<div class="kpi"><div class="kl">${l}</div><div class="kv">${v}</div><div class="ks">${sub || '&nbsp;'}</div></div>`;
-  const row = x => `<tr class="click" data-act="client" data-id="${x.c.id}"><td><b>${esc(x.c.name)}</b></td><td>${esc(x.c.location || '')}</td><td>${esc(creason(x.c))}</td><td>${esc(x.c.phone || '')}</td></tr>`;
+  const row = x => `<tr class="click" data-act="client" data-id="${x.c.id}"><td><b>${esc(x.c.name)}</b></td><td>${esc(x.c.location || '')}</td><td>${esc(creason(x.c))}</td><td>${esc(showPh(x.c))}</td></tr>`;
   const byL = (k, l) => cl.filter(c => c.location === l && cstat(c) === k).length;
   let masW = '';
   if (S.owner && document.getElementById('wkcard')) { const [a, b] = await Promise.all([masStats(ymd(mon), ymd(addDays(mon, 6))), masStats(ymd(pmon), ymd(addDays(pmon, dow)))]);
@@ -5740,6 +5761,7 @@ document.addEventListener('click', async e => {
       case 'cnav': C.tab = el.dataset.t; renderClient(); window.scrollTo(0, 0); break;
       case 'pzgo': await pauseApply(el.dataset.k); break;
       case 'cinvstart': C.invPick = true; clientApp(); break;
+      case 'revph': { S.revealed = S.revealed || new Set(); S.revealed.add(el.dataset.id); accLog('phone', el.dataset.id); await openClient(el.dataset.id); break; }
       case 'cpushon': await pushOn(); break;
       case 'cpushx': try { localStorage.setItem('nlt-push-x', '1'); } catch (e) { } clientApp(); break;
       case 'csubstart': case 'csubpk': case 'csubmode': case 'csubkeep': case 'csubadd': case 'csubsolo': case 'csubsolodel': case 'csubsend': await subAct(act, el); break;
@@ -5907,7 +5929,7 @@ document.addEventListener('click', async e => {
         const { error } = await sb.rpc('delete_client', { p_id: id });
         if (error) { if (/плащания/.test(error.message || '')) return toast(error.message); return fail(error, 'Не се изтри'); }
         S.clients = S.clients.filter(c => c.id !== id); modal.close(); toast(`${nm} е изтрит`); if (S.tab === 'clients') drawClients(); break; }
-      case 'cinvite': { const em = ($('#c-email')?.value || '').trim(); if (!confirm(`Да изпратя имейл с код за вход до ${em}?`)) break; await sendInvite(em); break; }
+      case 'cinvite': { const em = ($('#c-email')?.dataset.masked ? ((S.clients.find(c => c.id === cid()) || {}).email || '') : ($('#c-email')?.value || '')).trim(); if (!confirm(`Да изпратя имейл с код за вход до ${em}?`)) break; await sendInvite(em); break; }
       case 'cpadd': await addPackage(); break;
       case 'cpauto': await sb.from('client_packages').update({ auto_renew: el.dataset.on !== '1' }).eq('id', el.dataset.id); await afterClient(); toast(el.dataset.on === '1' ? 'Автоматичното подновяване е спряно' : 'Автоматичното подновяване е включено'); break;
       case 'cpfrz': { if (!S.owner) break; const on = el.dataset.on !== '1';
@@ -6101,7 +6123,7 @@ document.addEventListener('input', e => {
   const q = e.target.value.trim().toLowerCase(), box = $('#n-res');
   if (q.length < 2) { box.classList.add('hide'); return; }
   const m = pickClients(q);
-  box.innerHTML = m.map(c => `<div data-npick="${c.id}">${esc(c.name)} <span class="mute">${esc(c.phone || '')}${c._other ? ' · ' + esc(c.location) : ''}</span></div>`).join('') || '<div class="mute">Няма активен клиент с това име</div>';
+  box.innerHTML = m.map(c => `<div data-npick="${c.id}">${esc(c.name)} <span class="mute">${esc(showPh(c))}${c._other ? ' · ' + esc(c.location) : ''}</span></div>`).join('') || '<div class="mute">Няма активен клиент с това име</div>';
   box.classList.remove('hide');
 });
 document.addEventListener('click', e => {
@@ -6120,7 +6142,7 @@ document.addEventListener('input', e => {
   const q = e.target.value.trim().toLowerCase(), box = $('#add-res');
   if (q.length < 2) { box.classList.add('hide'); return; }
   const m = pickClients(q, D.sessLoc);
-  box.innerHTML = m.map(c => `<div data-pick="${c.id}">${esc(c.name)} <span class="mute">${esc(c.phone || '')}${c._other ? ' · ' + esc(c.location) : ''}</span></div>`).join('') || '<div class="mute">Няма активен клиент с това име</div>';
+  box.innerHTML = m.map(c => `<div data-pick="${c.id}">${esc(c.name)} <span class="mute">${esc(showPh(c))}${c._other ? ' · ' + esc(c.location) : ''}</span></div>`).join('') || '<div class="mute">Няма активен клиент с това име</div>';
   box.classList.remove('hide');
 });
 document.addEventListener('click', async e => {
@@ -6136,7 +6158,7 @@ document.addEventListener('dragstart', e => {
 document.addEventListener('dragover', e => { if (e.target.closest?.('.body')) e.preventDefault(); });
 document.addEventListener('drop', e => { dropOnGrid(e); });
 document.addEventListener('input', e => { if (e.target.id !== 'wadd') return; const q = e.target.value.trim().toLowerCase(), box = $('#wadd-res'); if (q.length < 2) { box.classList.add('hide'); return; }
-  const m = pickClients(q); box.innerHTML = m.map(c => `<div data-act="wput" data-id="${c.id}">${esc(c.name)} <span class="mute">${esc(c.phone || '')}${c._other ? ' · ' + esc(c.location) : ''}</span></div>`).join('') || '<div class="mute">Няма резултат</div>'; box.classList.remove('hide'); });
+  const m = pickClients(q); box.innerHTML = m.map(c => `<div data-act="wput" data-id="${c.id}">${esc(c.name)} <span class="mute">${esc(showPh(c))}${c._other ? ' · ' + esc(c.location) : ''}</span></div>`).join('') || '<div class="mute">Няма резултат</div>'; box.classList.remove('hide'); });
 document.addEventListener('input', e => { if (e.target.id === 'wq') { S.wq = e.target.value; const pos = e.target.selectionStart; $('#wbtn').innerHTML = waitHtml(); const n = $('#wq'); n.focus(); n.setSelectionRange(pos, pos); } });
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && modal.open()) modal.close(); });
 
