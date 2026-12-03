@@ -226,16 +226,16 @@ body.cm:not(.x) .c-logoimg{filter:none}
 @media not all{:root:not([data-theme=dark]) .c-top .c-logoimg,:root:not([data-theme=dark]) .login .c-logoimg{background:var(--c-navy);padding:6px 12px;border-radius:12px}}
 :root[data-theme=light] .c-top .c-logoimg,:root[data-theme=light] .login .c-logoimg{background:var(--c-navy);padding:6px 12px;border-radius:12px}
 .cx{max-width:520px;margin:0 auto;min-height:100vh;padding-bottom:calc(104px + env(safe-area-inset-bottom,0px))}
-.c-top{display:flex;align-items:center;gap:10px;padding:max(14px,env(safe-area-inset-top,0px)) max(20px,env(safe-area-inset-left,0px)) 10px;position:sticky;top:0;z-index:5;background:linear-gradient(var(--c-bg) 70%,transparent)}
+.c-top{display:flex;align-items:center;gap:10px;padding:max(8px,env(safe-area-inset-top,0px)) max(16px,env(safe-area-inset-left,0px)) 6px;position:sticky;top:0;z-index:5;background:linear-gradient(var(--c-bg) 70%,transparent)}
 .c-av{width:40px;height:40px;border-radius:50%;border:0;background:linear-gradient(140deg,var(--c-coral),var(--c-orange));color:#fff;font:800 16px Montserrat,sans-serif;display:grid;place-items:center;cursor:pointer;padding:0}
 .c-av.big{width:76px;height:76px;font-size:30px;cursor:default}
-.c-main{padding:6px max(20px,env(safe-area-inset-left,0px)) 24px;display:flex;flex-direction:column;gap:16px;animation:c-in .38s cubic-bezier(.2,.8,.2,1)}
+.c-main{padding:2px max(16px,env(safe-area-inset-left,0px)) 16px;display:flex;flex-direction:column;gap:10px;animation:c-in .38s cubic-bezier(.2,.8,.2,1)}
 @keyframes c-in{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
 .c-hello-row{display:flex;align-items:flex-end;justify-content:space-between;gap:10px}.c-lang{display:inline-flex;align-items:center;gap:5px;border:1px solid var(--c-line);background:var(--c-card);color:var(--c-ink);border-radius:999px;padding:7px 12px;font:700 12px Montserrat,sans-serif;cursor:pointer;margin-bottom:4px}
 .c-hello{display:flex;flex-direction:column;line-height:1.1;margin-top:4px}
 .c-hello span{color:var(--c-mute);font-size:15px;font-weight:500}
 .c-hello b{font:800 32px Montserrat,sans-serif;letter-spacing:-.02em;margin-top:2px}
-.c-title{font:800 28px Montserrat,sans-serif;letter-spacing:-.02em;margin:4px 0 0}
+.c-title{font:800 22px Montserrat,sans-serif;letter-spacing:-.02em;margin:4px 0 0}
 .ev .tick{float:right;margin-left:4px;width:15px;height:15px;border-radius:50%;background:#2fb36d;color:#fff;font:700 10px/15px Roboto,sans-serif;text-align:center}
 .c-seg{position:relative;display:flex;padding:3px;border-radius:14px;background:var(--c-ringbg)}
 .c-seg button{position:relative;z-index:1;flex:1;border:0;background:none;padding:9px 6px;font:600 14px Roboto,sans-serif;color:var(--c-mute);cursor:pointer;transition:color .25s}
@@ -263,7 +263,7 @@ body.cm:not(.x) .c-logoimg{filter:none}
 .c-plan.c-single .c-price b{font-size:36px;color:var(--c-coral)}
 .c-h{font:700 12px Montserrat,sans-serif;text-transform:uppercase;letter-spacing:.12em;color:var(--c-mute);margin:6px 0 -6px}
 .c-mute{color:var(--c-mute)}
-.c-hero{position:relative;overflow:hidden;color:#fff;border-radius:32px;padding:24px 22px 20px;background:radial-gradient(120% 90% at 100% 0%,rgba(235,76,81,.62) 0%,rgba(235,76,81,0) 58%),radial-gradient(90% 70% at 0% 100%,rgba(244,132,96,.22) 0%,rgba(244,132,96,0) 60%),linear-gradient(160deg,#343d4d 0%,#262d38 55%,#1b2028 100%);box-shadow:0 18px 40px rgba(38,45,56,.35)}
+.c-hero{position:relative;overflow:hidden;color:#fff;border-radius:24px;padding:16px 16px 14px;background:radial-gradient(120% 90% at 100% 0%,rgba(235,76,81,.62) 0%,rgba(235,76,81,0) 58%),radial-gradient(90% 70% at 0% 100%,rgba(244,132,96,.22) 0%,rgba(244,132,96,0) 60%),linear-gradient(160deg,#343d4d 0%,#262d38 55%,#1b2028 100%);box-shadow:0 18px 40px rgba(38,45,56,.35)}
 .c-hero-k{display:flex;align-items:center;gap:8px;font:700 12px Montserrat,sans-serif;text-transform:uppercase;letter-spacing:.12em;opacity:.9}
 .c-live{width:8px;height:8px;border-radius:50%;background:var(--c-coral);box-shadow:0 0 0 0 rgba(235,76,81,.7);animation:c-pulse 1.8s infinite}
 @keyframes c-pulse{70%{box-shadow:0 0 0 9px rgba(235,76,81,0)}100%{box-shadow:0 0 0 0 rgba(235,76,81,0)}}
@@ -288,10 +288,11 @@ body.cm:not(.x) .c-logoimg{filter:none}
 .c-nx-bar{height:8px;border-radius:4px;background:rgba(255,255,255,.16);overflow:hidden}.c-nx-bar i{display:block;height:100%;background:#5fbf8a}
 .c-nx-pd{font-size:11px;opacity:.6;margin-top:6px}
 .c-nx-w{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 16px;background:#c95454;font-size:13px;font-weight:600;cursor:pointer}
-.c-hero.empty .c-nx-pk{padding:14px 0 0}.c-hero.empty .c-nx-w{margin:14px -22px -20px}
-.c-mp{padding:0!important;overflow:hidden}.c-mp-img{position:relative;height:150px;background:url(massage-home.jpg) center 35%/cover}
-.c-mp-b{display:flex;align-items:center;gap:12px;padding:14px 16px}.c-mp-t{font:700 16px Montserrat,sans-serif}
-.c-hero-b{display:flex;gap:10px;margin-top:20px;flex-wrap:wrap}
+.c-hero.empty .c-nx-pk{padding:14px 0 0}.c-hero.empty .c-nx-w{margin:12px -16px -14px}
+.c-mp{padding:0!important;overflow:hidden}.c-mp-img{position:relative;height:88px;background:url(massage-home.jpg) center 35%/cover}
+.c-mp-b{display:flex;align-items:center;gap:12px;padding:10px 14px}
+.c-th{padding:9px 0;border-top:1px solid var(--c-line)}.c-th:first-child{border-top:0;padding-top:2px}.c-th summary{display:flex;gap:10px;align-items:center;cursor:pointer;list-style:none;font:600 15px Roboto,sans-serif}.c-th summary::-webkit-details-marker{display:none}.c-th summary span{font-size:18px;width:22px;text-align:center}.c-th summary::after{content:"›";margin-left:auto;color:var(--c-mute);font-size:18px;transition:transform .2s}.c-th[open] summary::after{transform:rotate(90deg)}.c-th .c-ss{margin:6px 0 2px 32px;line-height:1.45}.c-mp-t{font:700 16px Montserrat,sans-serif}
+.c-hero-b{display:flex;gap:10px;margin-top:12px;flex-wrap:wrap}
 .c-btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:48px;padding:0 20px;border-radius:16px;font:700 15px Roboto,sans-serif;border:1px solid var(--c-line);background:var(--c-card);color:var(--c-ink);text-decoration:none;cursor:pointer;transition:transform .12s,opacity .2s}
 .c-btn:active{transform:scale(.97)}
 .c-btn.solid{background:linear-gradient(135deg,var(--c-coral),#f0645f);border-color:transparent;color:#fff;box-shadow:0 8px 20px rgba(235,76,81,.32)}
@@ -301,9 +302,9 @@ body.cm:not(.x) .c-logoimg{filter:none}
 .c-btn.plain{border-color:transparent;background:transparent;color:var(--c-mute)}
 .c-btn.wide{width:100%}
 .c-btn:disabled{opacity:.4;box-shadow:none}
-.c-card{background:var(--c-card);border:1px solid var(--c-line);border-radius:26px;padding:18px;box-shadow:var(--c-shadow)}
+.c-card{background:var(--c-card);border:1px solid var(--c-line);border-radius:20px;padding:14px;box-shadow:var(--c-shadow)}
 .c-sum{display:flex;gap:18px;align-items:center;cursor:pointer}
-.c-sum.big{flex-direction:column;cursor:default;padding:24px 18px}
+.c-sum.big{flex-direction:row;cursor:default;padding:16px}
 .c-rings{flex:none}
 .c-arc{animation:c-draw 1.1s cubic-bezier(.2,.8,.2,1) both}
 @keyframes c-draw{from{stroke-dashoffset:var(--c)}}
@@ -344,7 +345,7 @@ body.cm:not(.x) .c-logoimg{filter:none}
 .c-day.on u.dot{background:#fff}
 .c-day:disabled{opacity:.4;cursor:default}
 .c-dayh{font:800 17px Montserrat,sans-serif;text-transform:capitalize;margin-top:2px}
-.c-class{display:flex;align-items:center;gap:14px;background:var(--c-card);border:1px solid var(--c-line);border-radius:24px;padding:16px;box-shadow:var(--c-shadow)}
+.c-class{display:flex;align-items:center;gap:12px;background:var(--c-card);border:1px solid var(--c-line);border-radius:20px;padding:12px;box-shadow:var(--c-shadow)}
 .c-class.mine{border-color:rgba(46,160,100,.55)}
 .c-ct{font:800 26px Montserrat,sans-serif;letter-spacing:-.03em;width:74px;flex:none}
 .c-cinfo{flex:1;min-width:0}
@@ -369,7 +370,8 @@ body.cm:not(.x) .c-logoimg{filter:none}
 .c-rvp{height:230px;margin:-16px -16px 14px;border-radius:22px 22px 0 0;background-size:cover;background-position:center 12%}
 .c-rvi{width:52px;height:52px;border-radius:50%;flex:none;display:flex;align-items:center;justify-content:center;background:rgba(235,76,81,.14);color:var(--c-coral);font:800 17px Montserrat,sans-serif}
 .c-rvc img{width:52px;height:52px;border-radius:50%;object-fit:cover;flex:none;background:var(--c-line)}
-.c-empty{text-align:center;color:var(--c-mute);padding:40px 16px;background:var(--c-card);border:1px dashed var(--c-line);border-radius:26px}
+.c-empty{text-align:center;color:var(--c-mute);padding:18px 16px;background:var(--c-card);border:1px dashed var(--c-line);border-radius:20px}
+.c-lgx summary{cursor:pointer;list-style:none;font:600 14px Roboto,sans-serif;color:var(--c-mute);padding:6px 2px 2px;display:flex;align-items:center}.c-lgx summary::-webkit-details-marker{display:none}.c-lgx summary::after{content:"›";margin-left:auto;font-size:18px;transition:transform .2s}.c-lgx[open] summary::after{transform:rotate(90deg)}
 .c-pk-h{display:flex;justify-content:space-between;gap:10px;align-items:center}
 .c-pk-h b{font:700 16px Montserrat,sans-serif}
 .c-chip{font-size:12px;padding:3px 11px;border-radius:99px;border:1px solid var(--c-line);color:var(--c-mute);white-space:nowrap;font-weight:500}
@@ -3952,7 +3954,6 @@ function reviewCard() {
   const loc = reviewLoc();
   return `<section class="c-card" id="rvcard"><div class="c-k">${n} тренировки с NLT 💪</div>
     <div style="font:700 17px/1.3 Roboto,sans-serif;margin:4px 0 6px">Ще ни оставиш ли ревю в Google?</div>
-    <div class="c-note">Отнема 30 секунди и помага на повече хора да ни намерят. Благодарим ти!</div>
     <div style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap"><a class="c-btn solid" data-act="rvgo" target="_blank" rel="noopener" href="https://search.google.com/local/writereview?placeid=${REVIEW_PLACE[loc]}">★ Остави ревю</a><button class="c-btn plain" data-act="rvlater">По-късно</button></div></section>`;
 }
 async function reviewMark(field) {
@@ -4027,7 +4028,7 @@ function clientHome(me, t, act) {
   const warn = act.filter(p => p.left <= 2 || p.days <= 7);
   const main = act.slice().sort((a, b) => a.end_date.localeCompare(b.end_date))[0];
   const se = nb?.sessions;
-  return `<div class="c-hello-row"><div class="c-hello"><span>${greet()},</span><b>${esc(first)}</b></div><button class="c-lang" data-act="clang" data-l="${LANG === 'en' ? 'bg' : 'en'}" aria-label="Language / Език">${ic('globe', 15)}<span>${LANG === 'en' ? 'БГ' : 'EN'}</span></button></div>
+  return `
   ${payReminder()}
   ${weighCard(t)}
   ${nutrCard()}
@@ -4056,7 +4057,6 @@ function clientHome(me, t, act) {
   ${reviewCard()}
   ${''}
 
-  ${wcHomeCard()}
   ${bonusCard(me)}
   ${rewardCard()}
   ${weightCard()}
@@ -4208,14 +4208,14 @@ const MAS_REV = [
 ];
 function clientMassageTab() {
   return `<h2 class="c-title">Масажно студио</h2>
-  <section class="c-card" style="padding:0;overflow:hidden"><img src="massage.jpg" alt="Масажното студио" style="display:block;width:100%;height:210px;object-fit:cover">
-    <div style="padding:16px 18px"><div class="c-k">Масажно студио · Лерин</div><div class="c-st" style="font-size:17px;margin-top:4px">Възстановяване. Релакс. Ново ниво на усещане.</div>
+  <section class="c-card" style="padding:0;overflow:hidden"><img src="massage.jpg" alt="Масажното студио" style="display:block;width:100%;height:120px;object-fit:cover">
+    <div style="padding:12px 14px"><div class="c-k">Масажно студио · Лерин</div><div class="c-st" style="font-size:17px;margin-top:4px">Възстановяване. Релакс. Ново ниво на усещане.</div>
     <div class="c-note" style="margin-top:6px">Всеки масаж се изпълнява с внимание, прецизност и индивидуален подход според нуждите ти. Плащане на място.</div>
     <a class="c-mh-l" style="background:var(--c-ringbg)" target="_blank" rel="noopener" href="${esc(navUrl('Лерин'))}">${ic('pin', 16)}<span>${esc(LOC_ADDR['Лерин'])}</span><b>Навигация</b></a>
     <a href="https://search.google.com/local/reviews?placeid=${GPLACE['Лерин']}" target="_blank" rel="noopener" style="display:inline-flex;gap:6px;align-items:center;margin-top:10px;font:600 13px Roboto,sans-serif;color:var(--c-ink);text-decoration:none"><span style="color:#f5b301">★★★★★</span> 5.0 в Google · виж отзивите ›</a></div></section>
   ${clientMassages()}
   <h3 class="c-h">Нашите терапии</h3>
-  <section class="c-card c-list">${MAS_TH.map(([e, h, d]) => `<div style="display:flex;gap:12px;align-items:flex-start;padding:6px 0"><span style="font-size:20px;flex:none">${e}</span><div><div class="c-st" style="font-size:15px">${h}</div><div class="c-ss" style="margin-top:3px;line-height:1.45">${d}</div></div></div>`).join('')}
+  <section class="c-card c-list">${MAS_TH.map(([e, h, d]) => `<details class="c-th"><summary><span>${e}</span><b>${h}</b></summary><div class="c-ss">${d}</div></details>`).join('')}
   <div class="c-note" style="padding-top:6px">Терапиите могат да се комбинират за по-добър ефект.</div></section>
   <h3 class="c-h">Какво казват клиентите ни <span class="c-mute" style="font-weight:500;text-transform:none;letter-spacing:0">· плъзни ›</span></h3>
   <div class="c-rv">${MAS_REV.map(([n, r, img, t]) => `<section class="c-rvc">${img ? `<div class="c-rvp" style="background-image:url('${img}')"></div>` : ''}<div style="display:flex;gap:12px;align-items:center">${img ? '' : `<span class="c-rvi">${esc(n.split(' ').map(w => w[0]).slice(0, 2).join(''))}</span>`}<div><div style="font:700 14px Roboto,sans-serif">${n}</div><div class="c-mute" style="font-size:12px">${r}</div></div></div><div style="font:400 14px/1.45 Roboto,sans-serif;margin-top:10px">„${t}“</div><div style="color:#f5b301;font-size:13px;margin-top:6px">★★★★★</div></section>`).join('')}</div>`;
@@ -4264,7 +4264,7 @@ function clientPkg(t, act) {
     <div class="c-pk-f"><span>Остават <b>${left}</b> от ${p.total}</span><span class="c-mute">${fmt(p.start_date)} – ${fmt(p.end_date)}</span></div></section>`; };
   const main = act.slice().sort((a, b) => a.end_date.localeCompare(b.end_date))[0];
   return `<h2 class="c-title">Абонамент</h2>
-  ${main ? `<section class="c-card c-sum big">${rings(main, 180)}<div class="c-leg"><div class="c-lg"><i style="background:var(--c-coral)"></i><div><b>${main.left} от ${main.total}</b><span>оставащи посещения</span></div></div><div class="c-lg"><i style="background:var(--c-orange)"></i><div><b>${main.days} ${main.days === 1 ? 'ден' : 'дни'}</b><span>до ${fmt(main.end_date)}</span></div></div></div></section>` : ''}
+  ${main ? `<section class="c-card c-sum big">${rings(main, 112)}<div class="c-leg"><div class="c-lg"><i style="background:var(--c-coral)"></i><div><b>${main.left} от ${main.total}</b><span>оставащи посещения</span></div></div><div class="c-lg"><i style="background:var(--c-orange)"></i><div><b>${main.days} ${main.days === 1 ? 'ден' : 'дни'}</b><span>до ${fmt(main.end_date)}</span></div></div></div></section>` : ''}
   ${cPkgVisits(t)}
   ${act.length ? act.map(card).join('') : '<div class="c-empty">Нямаш активен абонамент.<br>Свържи се с клуба, за да го подновиш.</div>'}
   ${old.length ? `<h3 class="c-h">Изтекли</h3>${old.slice(0, 5).map(card).join('')}` : ''}
@@ -4966,9 +4966,9 @@ function clientLedger(c3) {
   const head = bal > 0.5 ? `<div class="c-lg-sum due"><span>Дължиш</span><b>${eur(bal)}</b></div>` : bal < -0.5 ? `<div class="c-lg-sum ok"><span>В кредит</span><b>${eur(-bal)}</b></div>` : `<div class="c-lg-sum ok"><span>Всичко е платено</span><b>${ic('check', 20)}</b></div>`;
   const row = r => `<div class="c-lgr"><div class="c-lgd">${fmt(r.d).slice(0, 5)}</div><div class="c-lgt"><div>${esc(r.t)}</div>${r.s ? `<small>${esc(r.s)}</small>` : ''}</div><div class="c-lga ${r.pay ? 'pay' : ''}">${r.pay ? '−' : '+'}${eur(Math.abs(r.a))}<small>баланс ${eur(r.b)}</small></div></div>`;
   return `<h3 class="c-h">Плащания и таксувания</h3><section class="c-card">${head}
-    <div class="c-lgl">${shown.length ? shown.map(row).join('') : '<div class="c-mute" style="padding:10px 0">Няма движения през последните 3 месеца.</div>'}
+    <details class="c-lgx"><summary>История на плащанията</summary><div class="c-lgl">${shown.length ? shown.map(row).join('') : '<div class="c-mute" style="padding:10px 0">Няма движения през последните 3 месеца.</div>'}
     ${before ? `<div class="c-lgr muted"><div class="c-lgd">${fmt(c3).slice(0, 5)}</div><div class="c-lgt"><div>Баланс преди това</div></div><div class="c-lga">${eur(before.b)}</div></div>` : ''}</div>
-    <div class="c-mute" style="font-size:12px;margin-top:8px">+ таксуване · − плащане · последните 3 месеца</div></section>
+    <div class="c-mute" style="font-size:12px;margin-top:8px">+ таксуване · − плащане · последните 3 месеца</div></details></section>
     <style>.c-lg-sum{display:flex;justify-content:space-between;align-items:center;padding:12px 14px;border-radius:14px;margin-bottom:8px}.c-lg-sum span{font-size:13px;opacity:.85}.c-lg-sum b{font-size:22px}.c-lg-sum.due{background:color-mix(in srgb,var(--c-coral) 14%,transparent);color:var(--c-coral)}.c-lg-sum.ok{background:rgba(31,157,98,.14);color:#3ccf8e}
     .c-lgr{display:flex;gap:12px;align-items:flex-start;padding:11px 0;border-top:1px solid var(--c-line,rgba(255,255,255,.07))}.c-lgr:first-child{border-top:0}.c-lgr.muted{opacity:.6}.c-lgd{font-weight:700;font-size:13px;min-width:42px;font-variant-numeric:tabular-nums}.c-lgt{flex:1;min-width:0;font-size:14px}.c-lgt small,.c-lga small{display:block;font-size:11px;opacity:.6;font-weight:400;margin-top:2px}.c-lga{text-align:right;font-weight:700;font-size:14px;white-space:nowrap;font-variant-numeric:tabular-nums}.c-lga.pay{color:#3ccf8e}</style>`;
 }
@@ -5127,7 +5127,7 @@ function renderClient() {
   const hasW = (C.weights || []).some(x => x.weight_kg != null);
   const nav = [['home', 'home', 'Начало'], ['book', 'plus', 'График'], ['mas', 'spa', 'Масаж'], ['pkg', 'ring', 'Абонамент'], ['svc', 'tag', 'Услуги'], ['nutr', 'leaf', 'Хранене']].concat(hasW ? [['prog', 'chart', 'Прогрес']] : []);
   const navOn = k => C.tab === k || (k === 'pkg' && C.tab === 'mine');
-  $('#app').innerHTML = `${S.previewClient ? `<div style="position:sticky;top:0;z-index:50;background:#eb4c51;color:#fff;display:flex;flex-wrap:wrap;gap:6px 8px;align-items:center;justify-content:center;text-align:center;padding:8px 12px;font:600 13px Montserrat,sans-serif">Преглед като ${esc(me.name)} · само за четене <button data-act="exitpreview" style="background:#fff;color:#262d38;border:0;border-radius:999px;padding:5px 12px;font-weight:700">Обратно</button></div>` : ''}<div class="cx"><header class="c-top">${logoHtml(34)}<span class="sp"></span><button class="c-av" data-act="cprofile" aria-label="Профил">${esc((me.name || '?').trim()[0] || '?')}</button></header>
+  $('#app').innerHTML = `${S.previewClient ? `<div style="position:sticky;top:0;z-index:50;background:#eb4c51;color:#fff;display:flex;flex-wrap:wrap;gap:6px 8px;align-items:center;justify-content:center;text-align:center;padding:8px 12px;font:600 13px Montserrat,sans-serif">Преглед като ${esc(me.name)} · само за четене <button data-act="exitpreview" style="background:#fff;color:#262d38;border:0;border-radius:999px;padding:5px 12px;font-weight:700">Обратно</button></div>` : ''}<div class="cx"><header class="c-top">${logoHtml(34)}<span class="sp"></span><button class="c-lang" data-act="clang" data-l="${LANG === 'en' ? 'bg' : 'en'}" aria-label="Language / Език">${ic('globe', 15)}<span>${LANG === 'en' ? 'БГ' : 'EN'}</span></button><button class="c-av" data-act="cprofile" aria-label="Профил">${esc((me.name || '?').trim()[0] || '?')}</button></header>
     <main class="c-main" key="${C.tab}">${body}</main>
     <nav class="c-nav${nav.length > 6 ? ' n7' : ''}">${nav.map(([k, i, l]) => `<button class="${navOn(k) ? 'on' : ''}" data-act="cnav" data-t="${k}">${ic(i, 22)}<span>${l}</span></button>`).join('')}</nav></div>`;
   if (C.tab === 'prog') { if (!PG_CLIENT_TABS.some(x => x[0] === PG.tab)) PG.tab = 'weight'; pgBoot(false, me.id, 'pg', me.user_id || null); }
@@ -6187,6 +6187,5 @@ if (location.hash.includes('type=recovery')) loginView('', 'recovery'); else boo
   document.addEventListener('DOMContentLoaded', scan); scan();
 })();
 </script>
-<script>/*zoom-dbg*/setInterval(function(){try{if(!(S&&S.me&&(S.me.role==='staff'||S.previewClient)))return;var b=document.getElementById('zdbg');if(!b){b=document.createElement('div');b.id='zdbg';b.style.cssText='position:fixed;left:4px;top:45%;z-index:99999;background:#ff0;color:#000;font:11px/1.3 monospace;padding:3px 5px;border-radius:4px;pointer-events:none;max-width:60vw';document.body.appendChild(b)}var vv=window.visualViewport||{},de=document.documentElement;b.textContent='DBG2 '+(/NLTApp/.test(navigator.userAgent)?'app':'web')+' iw'+innerWidth+' cw'+de.clientWidth+' sw'+de.scrollWidth+' sc'+(vv.scale||0).toFixed(2)+' vw'+Math.round(vv.width||0)+' scr'+screen.width+' dpr'+devicePixelRatio}catch(e){}},1000)</script>
 </body>
 </html>
