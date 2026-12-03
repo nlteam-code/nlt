@@ -3,7 +3,7 @@
 <head>
 <meta name="color-scheme" content="dark"><meta name="theme-color" content="#11151b">
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Montserrat:ital,wght@0,600;0,700;0,800;0,900;1,900&family=Roboto:wght@400;500;700&display=swap" rel="stylesheet">
 <title>NLT Personal Training Club</title>
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2064%2064%22%3E%3Crect%20width%3D%2264%22%20height%3D%2264%22%20rx%3D%2212%22%20fill%3D%22%2311151b%22/%3E%3Ctext%20x%3D%2229%22%20y%3D%2242%22%20text-anchor%3D%22middle%22%20font-family%3D%22Arial%20Black%2CArial%2CHelvetica%2Csans-serif%22%20font-weight%3D%22900%22%20font-style%3D%22italic%22%20font-size%3D%2225%22%20fill%3D%22%23fff%22%20letter-spacing%3D%22-1%22%3ENLT%3C/text%3E%3Cpath%20d%3D%22M50%2016l8%2010H42z%22%20fill%3D%22%23e2263a%22/%3E%3C/svg%3E">
@@ -5075,7 +5075,7 @@ function renderClient() {
   const hasW = (C.weights || []).some(x => x.weight_kg != null);
   const nav = [['home', 'home', 'Начало'], ['book', 'plus', 'График'], ['mas', 'spa', 'Масаж'], ['pkg', 'ring', 'Абонамент'], ['svc', 'tag', 'Услуги'], ['nutr', 'leaf', 'Хранене']].concat(hasW ? [['prog', 'chart', 'Прогрес']] : []);
   const navOn = k => C.tab === k || (k === 'pkg' && C.tab === 'mine');
-  $('#app').innerHTML = `${S.previewClient ? `<div style="position:sticky;top:0;z-index:50;background:#eb4c51;color:#fff;display:flex;gap:8px;align-items:center;justify-content:center;padding:8px;font:600 13px Montserrat,sans-serif">Преглед като ${esc(me.name)} · само за четене <button data-act="exitpreview" style="background:#fff;color:#262d38;border:0;border-radius:999px;padding:5px 12px;font-weight:700">Обратно</button></div>` : ''}<div class="cx"><header class="c-top">${logoHtml(34)}<span class="sp"></span><button class="c-av" data-act="cprofile" aria-label="Профил">${esc((me.name || '?').trim()[0] || '?')}</button></header>
+  $('#app').innerHTML = `${S.previewClient ? `<div style="position:sticky;top:0;z-index:50;background:#eb4c51;color:#fff;display:flex;flex-wrap:wrap;gap:6px 8px;align-items:center;justify-content:center;text-align:center;padding:8px 12px;font:600 13px Montserrat,sans-serif">Преглед като ${esc(me.name)} · само за четене <button data-act="exitpreview" style="background:#fff;color:#262d38;border:0;border-radius:999px;padding:5px 12px;font-weight:700">Обратно</button></div>` : ''}<div class="cx"><header class="c-top">${logoHtml(34)}<span class="sp"></span><button class="c-av" data-act="cprofile" aria-label="Профил">${esc((me.name || '?').trim()[0] || '?')}</button></header>
     <main class="c-main" key="${C.tab}">${body}</main>
     <nav class="c-nav${nav.length > 6 ? ' n7' : ''}">${nav.map(([k, i, l]) => `<button class="${navOn(k) ? 'on' : ''}" data-act="cnav" data-t="${k}">${ic(i, 22)}<span>${l}</span></button>`).join('')}</nav></div>`;
   if (C.tab === 'prog') { if (!PG_CLIENT_TABS.some(x => x[0] === PG.tab)) PG.tab = 'weight'; pgBoot(false, me.id, 'pg', me.user_id || null); }
