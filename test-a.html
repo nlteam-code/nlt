@@ -2238,7 +2238,7 @@ function drawClients() {
 /* ── защита на клиентските данни: служителите виждат телефон/имейл скрити, „Покажи“ се записва ── */
 const PHM = p => { const d = String(p || '').trim(); return !d ? '' : d.length > 6 ? d.slice(0, 4) + ' •••• ' + d.slice(-2) : '••••'; };
 const EMM = e => { const d = String(e || '').trim(), i = d.indexOf('@'); return !d ? '' : i > 2 ? d.slice(0, 2) + '•••' + d.slice(i) : '•••' + d.slice(Math.max(0, i)); };
-const canSeeContact = c => S.owner || S.realOwner || !c || (S.revealed && S.revealed.has(c.id));
+const canSeeContact = c => S.owner || !c || (S.revealed && S.revealed.has(c.id));
 const showPh = c => c ? (canSeeContact(c) ? (c.phone || '') : PHM(c.phone)) : '';
 function accLog(kind, cid) { if (S.realOwner || !S.me || !S.me.row || S.me.role === 'client') return; sb.from('access_log').insert({ staff_id: S.me.row.id, client_id: cid || null, kind }).then(() => { }, () => { }); }
 async function openClient(id, tab) {
