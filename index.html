@@ -4,6 +4,7 @@
 <meta name="color-scheme" content="dark"><meta name="theme-color" content="#11151b">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
+<link rel="manifest" href="/manifest.json"><link rel="apple-touch-icon" href="/icon-192.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="NLT">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Montserrat:ital,wght@0,600;0,700;0,800;0,900;1,900&family=Roboto:wght@400;500;700&display=swap" rel="stylesheet">
 <title>NLT Personal Training Club</title>
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2064%2064%22%3E%3Crect%20width%3D%2264%22%20height%3D%2264%22%20rx%3D%2212%22%20fill%3D%22%2311151b%22/%3E%3Ctext%20x%3D%2229%22%20y%3D%2242%22%20text-anchor%3D%22middle%22%20font-family%3D%22Arial%20Black%2CArial%2CHelvetica%2Csans-serif%22%20font-weight%3D%22900%22%20font-style%3D%22italic%22%20font-size%3D%2225%22%20fill%3D%22%23fff%22%20letter-spacing%3D%22-1%22%3ENLT%3C/text%3E%3Cpath%20d%3D%22M50%2016l8%2010H42z%22%20fill%3D%22%23e2263a%22/%3E%3C/svg%3E">
@@ -337,7 +338,7 @@ body.cm:not(.x) .c-logoimg{filter:none}
 .c-day span{font-size:12px;color:var(--c-mute);font-weight:500}
 .c-day b{font:800 20px Montserrat,sans-serif}
 .c-day u{width:5px;height:5px;border-radius:50%;background:transparent}
-.c-day u.dot{background:var(--c-orange)}
+.c-day .c-kb{display:flex;height:14px;color:var(--c-coral);font-style:normal}.c-day.on .c-kb{color:#fff}.c-day u{height:14px}
 .c-day.on{background:linear-gradient(160deg,var(--c-coral),#f0645f);border-color:transparent;color:#fff;box-shadow:0 8px 20px rgba(235,76,81,.32)}
 .c-day.on span{color:rgba(255,255,255,.85)}
 .c-day.on u.dot{background:#fff}
@@ -3721,6 +3722,7 @@ async function clientApp() {
   } catch (e) { C.chs = []; C.pays = []; C.done = []; C.recent = []; }
   C.massages = (mm && mm.data) || []; C.weights = (wl && wl.data) || [];
   C.wprof = (pq.data || [])[0] || null; C.bons = bq.error ? null : bq.data || []; C.inv = iq.error ? null : iq.data || []; C.nutr = nq.error ? [] : nq.data || [];
+  if (C.pushOn == null) C.pushOn = await pushState();
   { const r = await sb.from('sub_requests').select('*').eq('client_id', me.id).order('created_at', { ascending: false }).limit(3).then(x => x, () => ({ data: [] })); C.subr = (r && r.data) || []; }
   C.pkgs = pk.data || []; C.bookings = (bk.data || []).filter(b => b.sessions && b.status === 'booked').sort((a, b) => (a.sessions.date + a.sessions.start_time).localeCompare(b.sessions.date + b.sessions.start_time));
   C.policy = (set.data || []).find(s => s.key === 'policy')?.value || {}; C.wcCfg = (set.data || []).find(s => s.key === 'challenge')?.value || null; C.cv = (set.data || []).find(s => s.key === 'client')?.value || {}; C.bcfg = (set.data || []).find(s => s.key === 'bonus')?.value || {};
@@ -3945,6 +3947,28 @@ async function reviewMark(field) {
   const q = C.rvi ? sb.from('review_invites').update({ [field]: row[field] }).eq('client_id', me.id) : sb.from('review_invites').insert(row);
   await q; C.rvi = { ...(C.rvi || {}), ...row }; $('#rvcard')?.remove();
 }
+/* ── push известия (клиенти) ── */
+const PUSH_OK = () => 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
+const IS_IOS = /iPhone|iPad|iPod/.test(navigator.userAgent), IS_PWA = (window.matchMedia && matchMedia('(display-mode: standalone)').matches) || navigator.standalone === true;
+async function pushState() { try { if (!PUSH_OK() || Notification.permission !== 'granted') return false; const r = await navigator.serviceWorker.getRegistration('/'); const s = r && await r.pushManager.getSubscription(); return !!s; } catch (e) { return false; } }
+function pushCard() {
+  if (S.previewClient || C.pushOn) return ''; try { if (localStorage.getItem('nlt-push-x')) return ''; } catch (e) { }
+  const ios = IS_IOS && !IS_PWA; if (!ios && (!PUSH_OK() || Notification.permission === 'denied')) return '';
+  return `<section class="c-card" style="display:flex;gap:12px;align-items:center"><div style="font-size:26px" aria-hidden="true">🔔</div><div style="flex:1"><b>Включи известията</b><div class="c-mute" style="font-size:13px;margin-top:2px">${ios ? 'На iPhone: натисни <b>Сподели</b> → „Добави към началния екран“ и отвори NLT от иконата. После включи известията оттук.' : 'Напомняния за тренировките и абонамента направо на телефона.'}</div></div>${ios ? '' : '<button class="c-btn solid sm" data-act="cpushon">Включи</button>'}<button class="c-btn sm" data-act="cpushx" aria-label="Скрий" style="padding:0 12px">✕</button></section>`;
+}
+function b64u(k) { const p = '='.repeat((4 - k.length % 4) % 4), b = atob((k + p).replace(/-/g, '+').replace(/_/g, '/')); return Uint8Array.from([...b].map(c => c.charCodeAt(0))); }
+async function pushOn() {
+  try {
+    const reg = await navigator.serviceWorker.register('/sw.js'); await navigator.serviceWorker.ready;
+    const perm = await Notification.requestPermission(); if (perm !== 'granted') return toast('Известията са отказани от телефона');
+    const { data, error } = await sb.functions.invoke('push', { body: { action: 'key' } }); if (error || !data || !data.key) return toast('Неуспешно — опитай пак');
+    const sub = (await reg.pushManager.getSubscription()) || await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64u(data.key) });
+    const j = sub.toJSON(); await sb.from('push_subs').delete().eq('endpoint', j.endpoint);
+    const r = await sb.from('push_subs').insert({ client_id: S.me.row.id, endpoint: j.endpoint, p256dh: j.keys.p256dh, auth: j.keys.auth, ua: navigator.userAgent.slice(0, 200) });
+    if (r.error && !/duplicate/i.test(r.error.message)) return fail(r.error, 'Известията не се записаха');
+    C.pushOn = true; toast('Известията са включени ✓'); clientApp();
+  } catch (e) { toast('Известията не се включиха: ' + (e.message || e)); }
+}
 function massagePromo(t) {
   if (massageCard(t)) return '';
   return `<section class="c-card c-mp" id="mpromo"><div class="c-mp-img" data-act="cnav" data-t="mas" style="cursor:pointer"></div>
@@ -4013,6 +4037,7 @@ function clientHome(me, t, act) {
       ${main ? pkgStrip(main) : ''}
       ${warn.length ? pkgWarn(warn, main) : ''}</section>`}
   ${massageCard(t)}
+  ${pushCard()}
   ${massagePromo(t)}
   ${reviewCard()}
   ${''}
@@ -4033,7 +4058,7 @@ function clientBookTab(me, t, act) {
   return `<h2 class="c-title">График</h2>
   ${cModeSeg()}
   ${hasGroup ? '' : '<div class="c-warn"><i></i><div>За групов час е нужен активен групов абонамент.<br><span>Свържи се с клуба.</span></div></div>'}
-  <div class="c-days">${days.map(d => { const dt = parse(d), n = (byDay[d] || []).length; return `<button class="c-day ${d === C.day ? 'on' : ''}" data-act="cday" data-d="${d}" ${n ? '' : 'disabled'}><span>${d === t ? 'Днес' : WD[dt.getDay()]}</span><b>${dt.getDate()}</b><u class="${n ? 'dot' : ''}"></u></button>`; }).join('')}</div>
+  <div class="c-days">${days.map(d => { const dt = parse(d), n = (byDay[d] || []).length; return `<button class="c-day ${d === C.day ? 'on' : ''}" data-act="cday" data-d="${d}" ${n ? '' : 'disabled'}><span>${d === t ? 'Днес' : WD[dt.getDay()]}</span><b>${dt.getDate()}</b>${(C.bookings || []).some(x => x.sessions && x.sessions.date === d && x.status !== 'cancelled') ? '<i class="c-kb" title="Имаш тренировка"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M8.5 8a3.5 3.5 0 0 1 7 0"/><path d="M7.2 9.5h9.6l1.2 3.2a6.5 6.5 0 1 1-12 0z"/></svg></i>' : '<u></u>'}</button>`; }).join('')}</div>
   <div class="c-dayh">${esc(dayWord(C.day, t))}${cDayTaken(C.day) && !list.some(s => s.mine) ? ' <span class="c-mute" style="font-size:12px;font-weight:400">· вече имаш час този ден</span>' : ''}</div>
   ${list.length ? list.map(s => {
     const full = s.free === 0, cap = s.capacity || ((s.taken || 0) + (s.free || 0)) || 0, pct = cap ? Math.min(100, (s.taken ?? 0) / cap * 100) : 0;
@@ -5709,6 +5734,8 @@ document.addEventListener('click', async e => {
       case 'cnav': C.tab = el.dataset.t; renderClient(); window.scrollTo(0, 0); break;
       case 'pzgo': await pauseApply(el.dataset.k); break;
       case 'cinvstart': C.invPick = true; clientApp(); break;
+      case 'cpushon': await pushOn(); break;
+      case 'cpushx': try { localStorage.setItem('nlt-push-x', '1'); } catch (e) { } clientApp(); break;
       case 'csubstart': case 'csubpk': case 'csubmode': case 'csubkeep': case 'csubadd': case 'csubsolo': case 'csubsolodel': case 'csubsend': await subAct(act, el); break;
       case 'srok': case 'srno': await srAct(act, el); break;
       case 'cinvreq': await clientInvoiceReq(el.dataset.m); break;
