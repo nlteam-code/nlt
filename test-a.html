@@ -2779,7 +2779,7 @@ async function quickPaySave() {
 async function pickClientPreview() {
   if (!S.pstat || !S.pstat.length) S.pstat = await loadPstat();
   /* първо клиентите на моя обект (собственик/Петя → Боян Петров, Мартин → Лерин), после активните с абонамент, после останалите активни */
-  const me = (S.view || S.real || S.me || {}).row || {}, myLoc = /Мартин/.test(me.name || '') ? 'Лерин' : (me.locations && me.locations.length === 1 ? me.locations[0] : 'Боян Петров'), t = today();
+  const me = S.view || (S.me && S.me.row) || {}, myLoc = /Мартин/.test(me.name || '') ? 'Лерин' : (me.locations && me.locations.length === 1 ? me.locations[0] : 'Боян Петров'), t = today();
   const hasSub = new Set((S.pstat || []).filter(p => p.start_date <= t && p.end_date >= t).map(p => p.client_id));
   const rank = c => (c.location === myLoc ? 0 : 4) + (c.status === 'Active' ? (hasSub.has(c.id) ? 0 : 1) : c.status === 'Paused' ? 2 : 3);
   const ordered = S.clients.slice().sort((x, y) => rank(x) - rank(y) || x.name.localeCompare(y.name, 'bg'));
