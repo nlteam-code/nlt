@@ -2776,8 +2776,14 @@ async function quickPaySave() {
 }
 
 /* ── Преглед като клиент (само за четене) ── */
-function pickClientPreview() {
-  const draw = q => $('#cpl').innerHTML = S.clients.filter(c => !q || c.name.toLowerCase().includes(q.toLowerCase())).slice(0, 60).map(c => `<button class="sm" style="display:block;width:100%;text-align:left;margin:3px 0" data-act="cpreview" data-id="${c.id}">${esc(c.name)} <span class="mute">${esc(c.location || '')}${c.email ? '' : ' · без имейл'}</span></button>`).join('') || '<div class="mute">Няма.</div>';
+async function pickClientPreview() {
+  if (!S.pstat || !S.pstat.length) S.pstat = await loadPstat();
+  /* първо клиентите на моя обект (собственик/Петя → Боян Петров, Мартин → Лерин), после активните с абонамент, после останалите активни */
+  const me = S.view || (S.me && S.me.row) || {}, myLoc = /Мартин/.test(me.name || '') ? 'Лерин' : (me.locations && me.locations.length === 1 ? me.locations[0] : 'Боян Петров'), t = today();
+  const hasSub = new Set((S.pstat || []).filter(p => p.start_date <= t && p.end_date >= t).map(p => p.client_id));
+  const rank = c => (c.location === myLoc ? 0 : 4) + (c.status === 'Active' ? (hasSub.has(c.id) ? 0 : 1) : c.status === 'Paused' ? 2 : 3);
+  const ordered = S.clients.slice().sort((x, y) => rank(x) - rank(y) || x.name.localeCompare(y.name, 'bg'));
+  const draw = q => $('#cpl').innerHTML = ordered.filter(c => !q || c.name.toLowerCase().includes(q.toLowerCase())).slice(0, 60).map(c => `<button class="sm" style="display:block;width:100%;text-align:left;margin:3px 0" data-act="cpreview" data-id="${c.id}">${esc(c.name)} <span class="mute">${esc(c.location || '')}${hasSub.has(c.id) ? ' · с абонамент' : c.status === 'Active' ? ' · активен' : ''}${c.email ? '' : ' · без имейл'}</span></button>`).join('') || '<div class="mute">Няма.</div>';
   modal.show('<h2>Преглед като клиент</h2><p class="mute">Виждаш приложението така, както го вижда клиентът. Само за четене — записването е изключено.</p><input id="cpq" placeholder="Търси клиент…" autofocus><div id="cpl" style="max-height:50vh;overflow:auto;margin-top:8px"></div>');
   draw(''); $('#cpq').oninput = e => draw(e.target.value);
 }
