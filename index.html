@@ -4744,18 +4744,19 @@ async function loadTeamTasks() {
 }
 /* ── Таргет: нови клиенти (първа тренировка изобщо през месеца; без стари/върнали се) ── */
 const NC_TARGET = 5, NC_BONUS = 300; const MAS_TARGET = 30, MAS_PCT = 0.10;
+let NC_INC = new Set(); /* ръчно добавени нови клиенти (напр. стар запис, но реално нов клиент) */
 function ncCount(P, a, z) {
   const fp = {}; P.forEach(p => { if (!fp[p.client_id] || p.start_date < fp[p.client_id].start_date) fp[p.client_id] = p; });
   return Object.values(fp).filter(p => p.start_date >= a && p.start_date <= z).map(p => ({ p, c: S.clients.find(x => x.id === p.client_id) }))
-    .filter(x => x.c && !x.c.massage_only && !/пробен/i.test(x.c.name) && !x.c.legacy_id && x.c.source !== 'pt-minder').map(x => ({ id: x.c.id, name: x.c.name, date: x.p.start_date }));
+    .filter(x => x.c && !x.c.massage_only && !/пробен/i.test(x.c.name) && (NC_INC.has(x.c.id) || (!x.c.legacy_id && x.c.source !== 'pt-minder'))).map(x => ({ id: x.c.id, name: x.c.name, date: x.p.start_date }));
 }
 async function ncLoad() {
   const t = today(), y = +t.slice(0, 4), m = +t.slice(5, 7), m0 = ymd(new Date(y, m - 1, 1)), pm = ymd(new Date(y, m - 2, 1));
-  const P = S.pstat && S.pstat.length ? S.pstat : (S.pstat = await loadPstat());
+  const P = (S.pstat = await loadPstat()); /* винаги пресни данни — новите абонаменти да излизат веднага */
   const firstPk = {}; P.forEach(p => { if (!firstPk[p.client_id] || p.start_date < firstPk[p.client_id].start_date) firstPk[p.client_id] = p; });
-  const { data: sq } = await sb.from('settings').select('value').eq('key', 'newcl').maybeSingle(); const ex = new Set(((sq && sq.value) || {}).manual || []);
+  const { data: sq } = await sb.from('settings').select('value').eq('key', 'newcl').maybeSingle(); const ex = new Set(((sq && sq.value) || {}).manual || []); NC_INC = new Set(((sq && sq.value) || {}).include || []);
   const cand = Object.values(firstPk).filter(p => p.start_date >= pm && p.start_date <= t && !ex.has(p.client_id)).map(p => ({ p, c: S.clients.find(x => x.id === p.client_id) }))
-    .filter(x => x.c && !x.c.massage_only && !/пробен/i.test(x.c.name) && !x.c.legacy_id && x.c.source !== 'pt-minder');
+    .filter(x => x.c && !x.c.massage_only && !/пробен/i.test(x.c.name) && (NC_INC.has(x.c.id) || (!x.c.legacy_id && x.c.source !== 'pt-minder')));
   const ids = cand.map(x => x.c.id), tr = {};
   if (ids.length) { const { data } = await sb.from('bookings').select('client_id,sessions!inner(date,trainer_id)').in('client_id', ids).in('status', ['done', 'booked']).order('id').limit(1000);
     (data || []).forEach(b => { const f = tr[b.client_id]; if (!f || b.sessions.date < f.date) tr[b.client_id] = { date: b.sessions.date, id: b.sessions.trainer_id }; }); }
