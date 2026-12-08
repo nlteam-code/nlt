@@ -2204,6 +2204,8 @@ function pkgChip(p) {
   if (!p) return '<span class="chip">без пакет</span>';
   const left = p.total - p.used, days = Math.round((parse(p.end_date) - parse(today())) / 864e5);
   const cls = left <= 0 ? 'bad' : (left <= 1 || days <= 3) ? 'warn' : 'ok';
+  /* изчерпан абонамент: показва 0/N — следващото посещение е първото от новия абонамент */
+  if (left <= 0) return `<span class="chip warn" title="Абонаментът (${p.used}/${p.total}) е изчерпан — следващото посещение е 1-во от новия">0/${p.total} ${p.kind === 'solo' ? 'перс.' : 'груп.'} · следващото е 1-во</span>`;
   return `<span class="chip ${cls}">${p.used}/${p.total} ${p.kind === 'solo' ? 'перс.' : 'груп.'} · ${p.end_date < today() ? 'до изчерпване' : 'до ' + fmt(p.end_date)}</span>`;
 }
 async function clientsView() {
