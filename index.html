@@ -4322,7 +4322,7 @@ function clientSubCard(t) {
 async function subOpen() {
   const me = S.me.row, t = today(), loc = me.location || 'Боян Петров';
   const [pq, sq] = await Promise.all([sb.from('packages').select('id,name,kind,price,sessions,classes,category,active').eq('active', true).order('sort_order'),
-    sb.from('sessions').select('series_id,date,start_time,title,kind,location').not('series_id', 'is', null).eq('cancelled', false).eq('location', loc).gte('date', t).lte('date', ymd(addDays(parse(t), 13))).order('date').order('start_time').limit(1000)]);
+    sb.from('sessions').select('series_id,date,start_time,title,kind,location').not('series_id', 'is', null).eq('cancelled', false).eq('location', loc).gte('date', t).lte('date', ymd(addDays(parse(t), 27))).order('date').order('start_time').limit(2000)]);
   const ser = {}; (sq.data || []).forEach(x => { if (!ser[x.series_id]) ser[x.series_id] = { id: x.series_id, wd: wdOf(x.date), time: hm(x.start_time), title: x.title || '', kind: x.kind }; });
   const mine = [...new Set(C.bookings.filter(b => b.sessions && b.sessions.series_id).map(b => b.sessions.series_id))];
   mine.forEach(id => { if (!ser[id]) { const b = C.bookings.find(x => x.sessions.series_id === id); ser[id] = { id, wd: wdOf(b.sessions.date), time: hm(b.sessions.start_time), title: b.sessions.title || '', kind: b.sessions.kind }; } });
@@ -4338,6 +4338,20 @@ function subCalc() {
   const chosen = kind === 'solo' ? SUB.solo.length : [...SUB.keep].filter(id => (SUB.ser[id] || {}).kind === kind).length + SUB.add.size;
   return { p, n, need, kind, same, down, mode, diff, chosen };
 }
+/* седмична мрежа с часовете: колони = дни, редове = часове; двойни серии в един и същи час се сливат */
+function subGrid(K) {
+  const cells = {}; Object.values(SUB.ser).filter(sv => sv.kind === K.kind).forEach(sv => { const k = sv.wd + '|' + sv.time, ex = cells[k]; if (!ex || (SUB.mine.includes(sv.id) && !SUB.mine.includes(ex.id))) cells[k] = sv; });
+  const L = Object.values(cells); if (!L.length) return '<div class="c-mute">Няма повтарящи се часове в обекта.</div>';
+  const days = [...new Set(L.map(x => x.wd))].sort((a, b) => a - b), times = [...new Set(L.map(x => x.time))].sort();
+  const cell = (wd, tm) => { const sv = cells[wd + '|' + tm]; if (!sv) return '<td></td>';
+    const mine = SUB.mine.includes(sv.id), on = mine ? SUB.keep.has(sv.id) : SUB.add.has(sv.id), cls = mine ? (on ? 'mine' : 'off') : (on ? 'new' : '');
+    return `<td><button class="sg-c ${cls}" data-act="${mine ? 'csubkeep' : 'csubadd'}" data-s="${sv.id}" title="${esc(sv.title)}">${mine && !on ? '✕' : on ? '✓' : ''}</button></td>`; };
+  return `<style>.sg{width:100%;border-collapse:separate;border-spacing:4px;table-layout:fixed}.sg th{font-size:12px;color:var(--c-mute);font-weight:600;padding:2px 0}.sg td{padding:0;text-align:center}.sg td.t{font-size:12px;color:var(--c-mute);text-align:right;padding-right:4px;width:44px}
+    .sg-c{width:100%;height:38px;border-radius:10px;border:1px solid var(--c-line);background:var(--c-card);color:#fff;font:700 15px inherit;cursor:pointer}.sg-c.mine{background:var(--c-coral);border-color:var(--c-coral)}.sg-c.new{background:#1f9d62;border-color:#1f9d62}.sg-c.off{background:transparent;border:1px dashed var(--c-coral);color:var(--c-coral)}
+    .sg-k{display:flex;flex-wrap:wrap;gap:10px;font-size:12px;color:var(--c-mute);margin:8px 0 0}.sg-k i{display:inline-block;width:12px;height:12px;border-radius:4px;vertical-align:-2px;margin-right:4px}</style>
+    <table class="sg"><thead><tr><th></th>${days.map(d => `<th>${WDN[d]}</th>`).join('')}</tr></thead><tbody>${times.map(tm => `<tr><td class="t">${tm}</td>${days.map(d => cell(d, tm)).join('')}</tr>`).join('')}</tbody></table>
+    <div class="sg-k"><span><i style="background:var(--c-coral)"></i>твоите часове</span><span><i style="background:#1f9d62"></i>нови</span><span><i style="border:1px dashed var(--c-coral)"></i>махаш се</span><span><i style="border:1px solid var(--c-line)"></i>свободни</span></div>`;
+}
 function subDraw() {
   const box = document.getElementById('sub-box'); if (!box || !SUB) return; const nt = document.getElementById('sub-note'); if (nt) SUB.note = nt.value;
   const K = subCalc(), cur = SUB.cur, sc = box.closest('.c-sheet'), y = sc ? sc.scrollTop : 0;
@@ -4350,21 +4364,19 @@ function subDraw() {
   const okN = K.chosen === K.need;
   box.innerHTML = `<style>.sub-p,.sub-s{display:flex;justify-content:space-between;align-items:center;gap:10px;width:100%;text-align:left;background:var(--c-card);border:1px solid var(--c-line);border-radius:14px;padding:11px 14px;color:var(--c-ink);font:inherit;min-height:48px;cursor:pointer}
     .sub-p i{display:block;font-style:normal;font-size:12px;color:var(--c-mute)}.sub-p.on,.sub-s.on{border:2px solid var(--c-coral);background:rgba(235,76,81,.12)}.sub-s{flex-direction:column;align-items:flex-start;gap:2px;padding:9px 12px}.sub-s span{font-size:12px;color:var(--c-mute)}
-    .sub-g{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:8px}.sub-l{font-size:12px;color:var(--c-mute);text-transform:uppercase;letter-spacing:.06em;margin:14px 0 8px}.c-in{background:var(--c-card);border:1px solid var(--c-line);border-radius:12px;padding:11px;color:var(--c-ink);font:inherit;min-height:44px}.sub-cnt{font-weight:700;color:${okN ? 'var(--c-ok,#5fbf8a)' : 'var(--c-orange,#f2b35b)'}}</style>
+    .sub-pg{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}.sub-pg .sub-p{flex-direction:column;align-items:flex-start;gap:4px}.sub-pg .sub-p b{font-size:15px}.sub-g{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:8px}.sub-l{font-size:12px;color:var(--c-mute);text-transform:uppercase;letter-spacing:.06em;margin:14px 0 8px}.c-in{background:var(--c-card);border:1px solid var(--c-line);border-radius:12px;padding:11px;color:var(--c-ink);font:inherit;min-height:44px}.sub-cnt{font-weight:700;color:${okN ? 'var(--c-ok,#5fbf8a)' : 'var(--c-orange,#f2b35b)'}}</style>
     <h3 class="c-sheet-t">Абонамент и часове</h3>
     ${cur ? `<div class="c-mute" style="font-size:13px">Сега: ${esc(cur.package_name || 'абонамент')} · ${fmt(cur.start_date)}–${fmt(cur.end_date)} · направени ${cur.used}/${cur.total}</div>` : ''}
     ${SUB.err ? `<div class="c-note">${SUB.err}</div>` : ''}
-    ${grp.length ? `<div class="sub-l">Тренировки в група</div><div style="display:flex;flex-direction:column;gap:8px">${grp.map(pbtn).join('')}</div>` : ''}
-    ${solo.length ? `<div class="sub-l">Персонални</div><div style="display:flex;flex-direction:column;gap:8px">${solo.map(pbtn).join('')}</div>` : ''}
+    ${grp.length ? `<div class="sub-l">Тренировки в група</div><div class="sub-pg">${grp.map(pbtn).join('')}</div>` : ''}
+    ${solo.length ? `<div class="sub-l">Персонални</div><div class="sub-pg">${solo.map(pbtn).join('')}</div>` : ''}
     ${!K.same ? `<div class="sub-l">От кога</div><div class="c-seg" style="margin:0"><button class="${K.mode === 'next' ? 'on' : ''}" data-act="csubmode" data-m="next">От следващия абонамент</button><button class="${K.mode === 'now' ? 'on' : ''}" data-act="csubmode" data-m="now" ${K.down ? 'disabled title="По-малък абонамент — само от следващия"' : ''}>Веднага</button></div>
       <div class="c-note" style="margin:8px 0 0">${K.down ? 'По-малък абонамент може да започне само от следващия месец.' : K.mode === 'now' ? `Направените ${cur ? cur.used : 0} посещения се прехвърлят — остават ${Math.max(0, K.n - (cur ? cur.used : 0))} от ${K.n}. <b>Доплащаш ${eur(K.diff)}</b>.` : `Новата цена (${eur(K.p.price)}) влиза при подновяването${cur ? ' след ' + fmt(cur.end_date) : ''}.`}</div>` : ''}
     <div class="sub-l">Повтарящи се часове · <span class="sub-cnt">избрани ${K.chosen} от ${K.need}</span></div>
     ${K.kind === 'solo' ? `<div class="c-note" style="margin:0 0 8px">Избери ден и час за персоналните тренировки (${K.need} пъти седмично).</div>
       <div style="display:flex;gap:8px;flex-wrap:wrap"><select id="sub-wd" class="c-in" style="flex:1;min-width:120px">${WDL.slice(0, 6).map((d, i) => `<option value="${i}">${d}</option>`).join('')}</select><select id="sub-tm" class="c-in" style="flex:1;min-width:100px">${[...Array(15)].map((_, i) => { const h = String(6 + i).padStart(2, '0'); return `<option>${h}:30</option>`; }).join('')}</select><button class="c-btn sm" data-act="csubsolo">Добави</button></div>
       <div class="sub-g" style="margin-top:8px">${SUB.solo.map((x, i) => `<button class="sub-s on" data-act="csubsolodel" data-i="${i}"><b>${WDN[x.wd]} ${x.time}</b><span>натисни за махане</span></button>`).join('')}</div>`
-      : `${mineL.length ? `<div class="c-mute" style="font-size:13px;margin-bottom:6px">Сегашните ти часове — натисни, за да се махнеш:</div><div class="sub-g">${mineL.map(sv => slot(sv, SUB.keep.has(sv.id), 'csubkeep')).join('')}</div>` : ''}
-      <div class="c-mute" style="font-size:13px;margin:10px 0 6px">${mineL.length ? 'Добави нови часове:' : 'Избери часовете, в които ще тренираш:'}</div>
-      ${days.map(i => `<div style="font-size:13px;font-weight:600;margin:8px 0 6px">${WDL[i]}</div><div class="sub-g">${cand.filter(sv => sv.wd === i).map(sv => slot(sv, SUB.add.has(sv.id), 'csubadd')).join('')}</div>`).join('') || '<div class="c-mute">Няма повтарящи се часове в обекта.</div>'}`}
+      : subGrid(K)}
     <label for="sub-note" class="c-mute" style="display:block;font-size:13px;margin:14px 0 6px">Бележка към треньора (по желание)</label>
     <input id="sub-note" class="c-in" style="width:100%;box-sizing:border-box" value="${esc(SUB.note)}" placeholder="напр. от другата седмица">
     <button class="c-btn solid wide" style="margin-top:14px;width:100%" data-act="csubsend" ${okN ? '' : 'disabled'}>${okN ? 'Изпрати заявката' : `Избери ${K.need} ${K.need === 1 ? 'час' : 'часа'} седмично`}</button>`;
