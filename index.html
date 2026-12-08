@@ -3267,7 +3267,7 @@ async function loadSubsFlow() {
     const f = ds.find(d => d >= m && d <= me); if (!f) return; const prev = ds.filter(d => d < f).pop();
     if (prev && gap(prev, f) < GONE) return;
     const created = c.created_at && ymd(new Date(c.created_at)) >= ymd(addDays(parse(f), -GONE));
-    const old = c.legacy_id || c.source === 'pt-minder';
+    const old = (c.legacy_id || c.source === 'pt-minder') && !NC_INC.has(c.id);
     neu.push({ c, d: f, why: prev ? `върна се след ${gap(prev, f)} дни` : old ? 'стар клиент · върна се' : created ? 'нов клиент' : 'първо посещение от над месец', p: lastPk(id) }); });
   S.clients.filter(c => ok(c) && !c.legacy_id && c.source !== 'pt-minder' && c.status !== 'Inactive' && c.created_at && ymd(new Date(c.created_at)) >= m && ymd(new Date(c.created_at)) <= me && !neu.some(x => x.c.id === c.id) && lastPk(c.id))
     .forEach(c => neu.push({ c, d: ymd(new Date(c.created_at)), why: 'нов клиент · още без посещение', p: lastPk(c.id) }));
