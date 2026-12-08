@@ -3267,7 +3267,7 @@ async function loadSubsFlow() {
     const f = ds.find(d => d >= m && d <= me); if (!f) return; const prev = ds.filter(d => d < f).pop();
     if (prev && gap(prev, f) < GONE) return;
     const created = c.created_at && ymd(new Date(c.created_at)) >= ymd(addDays(parse(f), -GONE));
-    const old = (c.legacy_id || c.source === 'pt-minder') && !NC_INC.has(c.id);
+    const old = ((c.legacy_id || c.source === 'pt-minder') && !NC_INC.has(c.id)) || NC_EX.has(c.id); /* ръчно отбелязан като стар клиент */
     neu.push({ c, d: f, why: prev ? `върна се след ${gap(prev, f)} дни` : old ? 'стар клиент · върна се' : created ? 'нов клиент' : 'първо посещение от над месец', p: lastPk(id) }); });
   S.clients.filter(c => ok(c) && !c.legacy_id && c.source !== 'pt-minder' && c.status !== 'Inactive' && c.created_at && ymd(new Date(c.created_at)) >= m && ymd(new Date(c.created_at)) <= me && !neu.some(x => x.c.id === c.id) && lastPk(c.id))
     .forEach(c => neu.push({ c, d: ymd(new Date(c.created_at)), why: 'нов клиент · още без посещение', p: lastPk(c.id) }));
@@ -4747,7 +4747,7 @@ async function loadTeamTasks() {
 }
 /* ── Таргет: нови клиенти (първа тренировка изобщо през месеца; без стари/върнали се) ── */
 const NC_TARGET = 5, NC_BONUS = 300; const MAS_TARGET = 30, MAS_PCT = 0.10;
-let NC_INC = new Set(); /* ръчно добавени нови клиенти (напр. стар запис, но реално нов клиент) */
+let NC_INC = new Set(), NC_EX = new Set(); /* ръчно добавени нови клиенти (напр. стар запис, но реално нов клиент) */
 function ncCount(P, a, z) {
   const fp = {}; P.filter(p => !isPil(p.package_name)).forEach(p => { if (!fp[p.client_id] || p.start_date < fp[p.client_id].start_date) fp[p.client_id] = p; });
   return Object.values(fp).filter(p => p.start_date >= a && p.start_date <= z).map(p => ({ p, c: S.clients.find(x => x.id === p.client_id) }))
@@ -4757,7 +4757,7 @@ async function ncLoad() {
   const t = today(), y = +t.slice(0, 4), m = +t.slice(5, 7), m0 = ymd(new Date(y, m - 1, 1)), pm = ymd(new Date(y, m - 2, 1));
   const P = (S.pstat = await loadPstat()); /* винаги пресни данни — новите абонаменти да излизат веднага */
   const firstPk = {}; P.filter(p => !isPil(p.package_name)).forEach(p => { if (!firstPk[p.client_id] || p.start_date < firstPk[p.client_id].start_date) firstPk[p.client_id] = p; }); /* пилатесът не се брои */
-  const { data: sq } = await sb.from('settings').select('value').eq('key', 'newcl').maybeSingle(); const ex = new Set(((sq && sq.value) || {}).manual || []); NC_INC = new Set(((sq && sq.value) || {}).include || []);
+  const { data: sq } = await sb.from('settings').select('value').eq('key', 'newcl').maybeSingle(); const ex = new Set(((sq && sq.value) || {}).manual || []); NC_EX = ex; NC_INC = new Set(((sq && sq.value) || {}).include || []);
   const cand = Object.values(firstPk).filter(p => p.start_date >= pm && p.start_date <= t && !ex.has(p.client_id)).map(p => ({ p, c: S.clients.find(x => x.id === p.client_id) }))
     .filter(x => x.c && !x.c.massage_only && !/пробен/i.test(x.c.name) && (NC_INC.has(x.c.id) || (!x.c.legacy_id && x.c.source !== 'pt-minder')));
   const ids = cand.map(x => x.c.id), tr = {};
