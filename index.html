@@ -1406,7 +1406,8 @@ async function kpiOwner() {
   /* спрели = идвали последните 28 дни, а сега са неактивни или нямат нито абонамент, нито записани часове (без еднократните) */
   const stopRule = c => c.done_28 > 0 && (c.status === 'Inactive' || c.status === 'Paused' || ((!c.pkg_end || c.pkg_end < today()) && !c.next_visit)) && (S.ctype || {})[c.client_id] !== 'single' && !(S.singles && S.singles.has(c.client_id) && !c.pkg_end && c.status !== 'Inactive');
   const lost = kc.filter(stopRule).sort((a, b) => (LF[b.client_id] ? 1 : 0) - (LF[a.client_id] ? 1 : 0) || b.done_prev_28 - a.done_prev_28);
-  const back = act.filter(c => c.done_28 > 0 && c.done_prev_28 === 0);
+  if (!S.pstat || !S.pstat.length) S.pstat = await loadPstat();
+  const back = act.filter(c => c.done_28 > 0 && c.done_prev_28 === 0 && !pilOnly(c.client_id));
   const risk = act.filter(c => c.at_risk).sort((a, b) => (b.days_since || 0) - (a.days_since || 0));
   const noPkg = act.filter(c => c.done_28 > 0 && !c.pkg_end).sort((a, b) => b.done_28 - a.done_28);
   const lostBy = l => lost.filter(c => c.location === l).length;
@@ -1481,6 +1482,8 @@ async function kpiOwner() {
 
 /* ── KPI без пилатес: изваждаме посещенията от часовете „Pilates…“ от тенденцията ── */
 const isPil = t => /pilat|пилат/i.test(t || '');
+/* клиент само на пилатес: всичките му абонаменти от последните 60 дни са пилатес — не се брои като нов/върнал се */
+const pilOnly = id => { const L = (S.pstat || []).filter(p => p.client_id === id && p.end_date >= ymd(addDays(new Date(), -60))); return L.length > 0 && L.every(p => isPil(p.package_name)); };
 async function kpiNoPilates(trW, trM) {
   let rows = [];
   for (let i = 0; i < 10; i++) { const { data, error } = await sb.from('bookings').select('id,status,late,sessions!inner(date,location,title)').ilike('sessions.title', '%ilat%').gte('sessions.date', '2026-06-01').order('id').range(i * 1000, i * 1000 + 999); if (error || !data) break; rows = rows.concat(data); if (data.length < 1000) break; }
@@ -3252,10 +3255,10 @@ async function loadSubsFlow() {
   for (let i = 0; i < 30; i++) { const { data, error } = await sb.from('bookings').select('id,client_id,status,late,sessions!inner(date,title)').gte('sessions.date', from).lte('sessions.date', t).in('status', ['done', 'cancelled']).order('id').range(i * 1000, i * 1000 + 999); if (error || !data) break; rows = rows.concat(data); if (data.length < 1000) break; }
   await loadVinfo();
   if (!document.getElementById('sfcard') || D.month !== m) return;
-  const V = {}; rows.filter(b => (b.status === 'done' || b.late)).forEach(b => (V[b.client_id] = V[b.client_id] || []).push(b.sessions.date));
+  const V = {}; rows.filter(b => (b.status === 'done' || b.late) && !isPil(b.sessions.title)).forEach(b => (V[b.client_id] = V[b.client_id] || []).push(b.sessions.date));
   Object.values(V).forEach(a => a.sort());
   const ok = c => c && !c.massage_only && !/пробен/i.test(c.name);
-  const P = S.pstat || [], byP = {}; P.forEach(p => (byP[p.client_id] = byP[p.client_id] || []).push(p));
+  const P = (S.pstat || []).filter(p => !isPil(p.package_name)), byP = {}; P.forEach(p => (byP[p.client_id] = byP[p.client_id] || []).push(p));
   const lastPk = id => (byP[id] || []).slice().sort((a, b) => b.start_date.localeCompare(a.start_date))[0];
   const gap = (a, b) => Math.round((parse(b) - parse(a)) / 864e5);
   /* започнали */
@@ -4746,14 +4749,14 @@ async function loadTeamTasks() {
 const NC_TARGET = 5, NC_BONUS = 300; const MAS_TARGET = 30, MAS_PCT = 0.10;
 let NC_INC = new Set(); /* ръчно добавени нови клиенти (напр. стар запис, но реално нов клиент) */
 function ncCount(P, a, z) {
-  const fp = {}; P.forEach(p => { if (!fp[p.client_id] || p.start_date < fp[p.client_id].start_date) fp[p.client_id] = p; });
+  const fp = {}; P.filter(p => !isPil(p.package_name)).forEach(p => { if (!fp[p.client_id] || p.start_date < fp[p.client_id].start_date) fp[p.client_id] = p; });
   return Object.values(fp).filter(p => p.start_date >= a && p.start_date <= z).map(p => ({ p, c: S.clients.find(x => x.id === p.client_id) }))
     .filter(x => x.c && !x.c.massage_only && !/пробен/i.test(x.c.name) && (NC_INC.has(x.c.id) || (!x.c.legacy_id && x.c.source !== 'pt-minder'))).map(x => ({ id: x.c.id, name: x.c.name, date: x.p.start_date }));
 }
 async function ncLoad() {
   const t = today(), y = +t.slice(0, 4), m = +t.slice(5, 7), m0 = ymd(new Date(y, m - 1, 1)), pm = ymd(new Date(y, m - 2, 1));
   const P = (S.pstat = await loadPstat()); /* винаги пресни данни — новите абонаменти да излизат веднага */
-  const firstPk = {}; P.forEach(p => { if (!firstPk[p.client_id] || p.start_date < firstPk[p.client_id].start_date) firstPk[p.client_id] = p; });
+  const firstPk = {}; P.filter(p => !isPil(p.package_name)).forEach(p => { if (!firstPk[p.client_id] || p.start_date < firstPk[p.client_id].start_date) firstPk[p.client_id] = p; }); /* пилатесът не се брои */
   const { data: sq } = await sb.from('settings').select('value').eq('key', 'newcl').maybeSingle(); const ex = new Set(((sq && sq.value) || {}).manual || []); NC_INC = new Set(((sq && sq.value) || {}).include || []);
   const cand = Object.values(firstPk).filter(p => p.start_date >= pm && p.start_date <= t && !ex.has(p.client_id)).map(p => ({ p, c: S.clients.find(x => x.id === p.client_id) }))
     .filter(x => x.c && !x.c.massage_only && !/пробен/i.test(x.c.name) && (NC_INC.has(x.c.id) || (!x.c.legacy_id && x.c.source !== 'pt-minder')));
