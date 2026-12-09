@@ -3224,16 +3224,16 @@ async function loadTrend8() {
   const cw = ymd(addDays(parse(today()), -((parse(today()).getDay() + 6) % 7))); /* понеделник на текущата седмица — още тече */
   const per = [...new Set((data || []).map(x => x.period))].filter(p => p < cw).sort().slice(-9);
   const v = (p, l) => { const r = (data || []).find(x => x.period === p && x.location === l); return r ? Number(r.visits) : 0; };
-  const P = per.slice(1), W = 900, H = 300, L = 50, R = 50, T = 40, B = 40, n = P.length; if (n < 2) { el.innerHTML = ''; return; }
+  const P = per.slice(1), W = 1000, H = 190, L = 50, R = 50, T = 28, B = 30, n = P.length; if (n < 2) { el.innerHTML = ''; return; }
   const all = P.flatMap(p => LOCS.map(l => v(p, l))), lo = Math.max(0, Math.min(...all) - 25), hi = Math.max(...all) + 20;
   const X = i => L + i * (W - L - R) / (n - 1), Y = x => T + (H - T - B) * (1 - (x - lo) / (hi - lo || 1));
   const lines = LOCS.map((l, li) => { const pts = P.map((p, i) => [X(i), Y(v(p, l)), v(p, l), v(per[i], l)]);
     return `<polyline points="${pts.map(q => q[0].toFixed(0) + ',' + q[1].toFixed(0)).join(' ')}" fill="none" stroke="${TRC[l]}" stroke-width="3" stroke-linejoin="round"/>` +
       pts.map(q => { const d = q[3] ? Math.round((q[2] - q[3]) / q[3] * 100) : 0, c = d > 0 ? '#4fd29a' : d < 0 ? '#ff7a7e' : '#a3acbe';
-        return `<circle cx="${q[0].toFixed(0)}" cy="${q[1].toFixed(0)}" r="5" fill="${TRC[l]}"/><text x="${q[0].toFixed(0)}" y="${(q[1] + (li ? 30 : -14)).toFixed(0)}" text-anchor="middle" style="fill:var(--ink);font-size:15px;font-weight:700">${q[2]} <tspan style="fill:${c};font-size:13px">${d > 0 ? '+' : ''}${d}%</tspan></text>`; }).join(''); }).join('');
-  const lab = P.map((p, i) => `<text x="${X(i).toFixed(0)}" y="${H - 10}" text-anchor="middle" style="fill:var(--mute);font-size:13px">${p.slice(8, 10)}.${p.slice(5, 7)}</text>`).join('');
+        return `<circle cx="${q[0].toFixed(0)}" cy="${q[1].toFixed(0)}" r="4" fill="${TRC[l]}"/><text x="${q[0].toFixed(0)}" y="${(q[1] + (li ? 22 : -10)).toFixed(0)}" text-anchor="middle" style="fill:var(--ink);font-size:13px;font-weight:700">${q[2]} <tspan style="fill:${c};font-size:12px">${d > 0 ? '+' : ''}${d}%</tspan></text>`; }).join(''); }).join('');
+  const lab = P.map((p, i) => `<text x="${X(i).toFixed(0)}" y="${H - 8}" text-anchor="middle" style="fill:var(--mute);font-size:12px">${p.slice(8, 10)}.${p.slice(5, 7)}</text>`).join('');
   el.innerHTML = `<div class="card" style="margin-bottom:12px"><div class="row" style="flex-wrap:wrap;gap:10px;margin-bottom:6px"><h2 style="margin:0;flex:1">Посещения · последни 8 седмици</h2>${LOCS.map(l => `<span style="font-size:14px"><i style="display:inline-block;width:14px;height:4px;border-radius:2px;background:${TRC[l]};vertical-align:middle;margin-right:6px"></i>${esc(l)}</span>`).join('')}</div>
-    <div style="overflow-x:auto"><svg viewBox="0 0 ${W} ${H}" style="width:100%;min-width:620px;height:auto;display:block" role="img" aria-label="Посещения по седмици"><line x1="20" x2="${W - 20}" y1="${H - B + 6}" y2="${H - B + 6}" stroke="var(--line)"/>${lab}${lines}</svg></div>
+    <div style="overflow-x:auto"><svg viewBox="0 0 ${W} ${H}" style="width:100%;min-width:620px;max-height:200px;height:auto;display:block" role="img" aria-label="Посещения по седмици"><line x1="20" x2="${W - 20}" y1="${H - B + 6}" y2="${H - B + 6}" stroke="var(--line)"/>${lab}${lines}</svg></div>
     <div class="mute" style="font-size:13px">До всяка точка: посещения и разлика спрямо предната седмица. Текущата седмица още тече и не е показана.</div></div>`;
 }
 async function masKpiRow(kp, mS, t) {
