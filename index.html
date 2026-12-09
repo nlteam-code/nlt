@@ -2818,7 +2818,7 @@ async function trainerDash() {
   D.bal = bal.data.map(b => ({ c: S.clients.find(c => c.id === b.client_id), bal: Math.round(b.bal * 100) / 100 })).filter(r => r.c && (!S.view || (S.view.locations || []).includes(r.c.location)));
   $('#main').innerHTML = `
     <div id="wkcard"></div>
-    <div id="srcard"></div>
+    <div id="spcard"></div><div id="srcard"></div>
     <div id="ttcard"></div>
     <div id="leadcard"></div>
     <div class="card" style="margin-bottom:12px">${soon}</div>
@@ -3178,7 +3178,7 @@ async function dashView() {
         <div class="row" style="margin-bottom:8px"><button class="sm" data-act="aday" data-d="-1">‹</button><b>${dd.toLocaleDateString('bg-BG', { weekday: 'long', day: 'numeric', month: 'long' })}</b><button class="sm" data-act="aday" data-d="1">›</button><button class="sm" data-act="aday" data-d="0">Днес</button></div>
         <div class="chips">${chip('afilter', 'leads', `${ldN ? '🔴 ' : ''}Запитвания`, D.filter, ` ${ldN}`)}${chip('afilter', 'paid', 'Платени', D.filter, ` ${cnt('paid')}`)}${chip('afilter', 'move', 'Смени на час', D.filter, ` ${cnt('move')}`)}${chip('afilter', 'all', 'Всички', D.filter, ` ${acts.length}`)}${chip('afilter', 'cancel', 'Отказани', D.filter, ` ${cnt('cancel')}`)}${chip('afilter', 'change', 'Сменени', D.filter, ` ${cnt('change')}`)}${chip('afilter', 'activated', 'Нови профили', D.filter, ` ${cnt('activated')}`)}</div>
         <div id="actlist" style="max-height:380px;overflow:auto">${D.filter === 'leads' ? '<div class="mute">Зареждане…</div>' : (shownActs.map(e => feRow(e, FEEDS)).join('') || '<div class="mute">Няма събития за този ден.</div>')}</div></div>
-    <div style="display:flex;flex-direction:column;gap:12px;min-width:0"><div id="srcard"></div><div id="accard"></div><div id="ttcard"></div></div></div>
+    <div style="display:flex;flex-direction:column;gap:12px;min-width:0"><div id="spcard"></div><div id="srcard"></div><div id="accard"></div><div id="ttcard"></div></div></div>
     <div class="card" id="sfcard" style="margin-bottom:12px">${subsFlowCard()}</div>
     <div id="dupcard"></div>
     <div id="invcard"></div>
@@ -3990,6 +3990,26 @@ function appCard() {
     <div style="flex:1"><b>NLTEAM вече е в App Store</b><div class="c-mute" style="font-size:13px;margin-top:2px">Свали приложението за iPhone — влизаш със същия имейл и парола.</div></div>
     <span class="c-btn solid sm" style="flex:none">Свали</span></a>`;
 }
+/* известия на телефона за служителите (собственикът — всичко; треньорите — своя обект, без пари) */
+async function spLoad() {
+  const el = document.getElementById('spcard'); if (!el || !S.me || S.me.role === 'client' || S.previewClient) return;
+  let x = null; try { x = localStorage.getItem('nlt-sp-x'); } catch (e) { }
+  if (!PUSH_OK()) { el.innerHTML = IS_IOS && !x ? `<div class="card" style="margin-bottom:12px;display:flex;gap:10px;align-items:center"><div style="flex:1"><b>🔔 Известия на телефона</b><div class="mute" style="font-size:13px">На iPhone: отвори app.newleveltraining.bg в Safari → Сподели → „Добави към началния екран“, влез оттам и натисни „Включи“.</div></div><button class="sm" data-act="spx">Скрий</button></div>` : ''; return; }
+  let on = false; try { const r = await navigator.serviceWorker.getRegistration('/'); const sub = r && await r.pushManager.getSubscription(); if (sub && Notification.permission === 'granted') { const { data } = await sb.from('push_subs').select('id').eq('endpoint', sub.endpoint).eq('staff_id', S.me.row.id).limit(1); on = !!(data && data.length); } } catch (e) { }
+  el.innerHTML = on || x ? '' : `<div class="card" style="margin-bottom:12px;display:flex;gap:10px;align-items:center;border:1px solid var(--coral,#eb4c51)"><div style="flex:1"><b>🔔 Известия на този телефон</b><div class="mute" style="font-size:13px">Записвания, откази, смени на часове, нови клиенти и заявки — ${S.owner ? 'всичко' : 'за твоя обект'}.</div></div><button class="pri sm" data-act="spon">Включи</button><button class="sm" data-act="spx">Не сега</button></div>`;
+}
+async function spOn() {
+  try {
+    const reg = await navigator.serviceWorker.register('/sw.js'); await navigator.serviceWorker.ready;
+    const perm = await Notification.requestPermission(); if (perm !== 'granted') return toast('Известията са отказани от телефона');
+    const { data, error } = await sb.functions.invoke('push', { body: { action: 'key' } }); if (error || !data || !data.key) return toast('Неуспешно — опитай пак');
+    const sub = (await reg.pushManager.getSubscription()) || await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64u(data.key) });
+    const j = sub.toJSON(); await sb.from('push_subs').delete().eq('endpoint', j.endpoint);
+    const r = await sb.from('push_subs').insert({ staff_id: S.me.row.id, endpoint: j.endpoint, p256dh: j.keys.p256dh, auth: j.keys.auth, ua: navigator.userAgent.slice(0, 200) });
+    if (r.error && !/duplicate/i.test(r.error.message)) return fail(r.error, 'Известията не се записаха');
+    toast('Известията са включени ✓'); spLoad();
+  } catch (e) { toast('Известията не се включиха: ' + (e.message || e)); }
+}
 function b64u(k) { const p = '='.repeat((4 - k.length % 4) % 4), b = atob((k + p).replace(/-/g, '+').replace(/_/g, '/')); return Uint8Array.from([...b].map(c => c.charCodeAt(0))); }
 async function pushOn() {
   try {
@@ -4440,6 +4460,7 @@ async function accLoad() {
     ${bad ? `<div style="font-size:12px;margin-top:6px;color:#eb4c51">Необичайно много за един ден (над ${ACC_MAX.open} профила или ${ACC_MAX.phone} телефона).</div>` : ''}</div>`;
 }
 async function srLoad() {
+  spLoad();
   const el = document.getElementById('srcard'); if (!el) return;
   const { data, error } = await sb.from('sub_requests').select('*').in('status', ['new', 'approved_next', 'self']).order('created_at').limit(50); if (error) { el.innerHTML = ''; return; }
   SR = data || []; await srReconcile(); srDraw();
@@ -5826,6 +5847,8 @@ document.addEventListener('click', async e => {
       case 'cpushx': try { localStorage.setItem('nlt-push-x', '1'); } catch (e) { } clientApp(); break;
       case 'csubstart': case 'csubpk': case 'csubmode': case 'csubkeep': case 'csubadd': case 'csubsolo': case 'csubsolodel': case 'csubsend': await subAct(act, el); break;
       case 'srok': case 'srno': case 'srseen': await srAct(act, el); break;
+      case 'spon': await spOn(); break;
+      case 'spx': try { localStorage.setItem('nlt-sp-x', '1'); } catch (e) { } spLoad(); break;
       case 'cinvreq': await clientInvoiceReq(el.dataset.m); break;
       case 'cinvpay': await clientInvoicePay(el.dataset.m); break;
       case 'invdone': case 'invno': await invoiceAct(act, el); break;
