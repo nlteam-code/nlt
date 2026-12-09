@@ -4379,7 +4379,7 @@ function subDraw() {
       : subGrid(K)}
     <label for="sub-note" class="c-mute" style="display:block;font-size:13px;margin:14px 0 6px">Бележка към треньора (по желание)</label>
     <input id="sub-note" class="c-in" style="width:100%;box-sizing:border-box" value="${esc(SUB.note)}" placeholder="напр. от другата седмица">
-    <button class="c-btn solid wide" style="margin-top:14px;width:100%" data-act="csubsend" ${okN ? '' : 'disabled'}>${okN ? 'Изпрати заявката' : `Избери ${K.need} ${K.need === 1 ? 'час' : 'часа'} седмично`}</button>`;
+    <button class="c-btn solid wide" style="margin-top:14px;width:100%" data-act="csubsend" ${okN ? '' : 'disabled'}>${okN ? (K.same && K.kind === 'group' ? 'Запази новите часове' : 'Изпрати заявката') : `Избери ${K.need} ${K.need === 1 ? 'час' : 'часа'} седмично`}</button>${K.same && K.kind === 'group' ? '<div class="c-mute" style="font-size:12px;text-align:center;margin-top:8px">Промяната влиза веднага. Треньорът получава известие.</div>' : ''}`;
   if (sc) sc.scrollTop = y;
 }
 async function subSend() {
@@ -4389,6 +4389,10 @@ async function subSend() {
   const lbl = id => { const v = SUB.ser[id]; return v ? `${WDN[v.wd]} ${v.time}` : ''; };
   const final = K.kind === 'solo' ? SUB.solo.map(x => `${WDN[x.wd]} ${x.time}`) : keep.filter(id => (SUB.ser[id] || {}).kind === K.kind).concat(add).map(lbl);
   const txt = `${K.same ? 'същият абонамент' : (K.p.name || '') + (K.mode === 'now' ? ' · веднага' : ' · от следващия')} · часове: ${final.join(', ')}${K.diff ? ` · доплаща ${eur(K.diff)}` : ''}`;
+  if (K.same && K.kind === 'group') { /* същият абонамент — клиентът сам сменя часовете, екипът получава известие */
+    const { data: res, error: e2 } = await sb.rpc('change_my_series', { p_add: add, p_remove: rem, p_text: final.join(', ') });
+    if (e2) return fail(e2, 'Часовете не се смениха');
+    closeSheet(); SUB = null; toast(`Готово — новите ти часове са записани${res && res.skipped ? ` (${res.skipped} дати са пълни или вече имаш час)` : ''}`); return clientApp(); }
   const { error } = await sb.from('sub_requests').insert({ client_id: me.id, cur_pkg: SUB.cur ? SUB.cur.id : null, new_package_id: K.same ? null : K.p.id, mode: K.mode, add_series: add, remove_series: rem, slots_text: txt, note: SUB.note || null, diff: K.diff });
   if (error) return fail(error, 'Заявката не се изпрати');
   closeSheet(); SUB = null; toast('Заявката е изпратена — треньорът ще я потвърди'); clientApp();
@@ -4421,7 +4425,7 @@ async function accLoad() {
 }
 async function srLoad() {
   const el = document.getElementById('srcard'); if (!el) return;
-  const { data, error } = await sb.from('sub_requests').select('*').in('status', ['new', 'approved_next']).order('created_at').limit(50); if (error) { el.innerHTML = ''; return; }
+  const { data, error } = await sb.from('sub_requests').select('*').in('status', ['new', 'approved_next', 'self']).order('created_at').limit(50); if (error) { el.innerHTML = ''; return; }
   SR = data || []; await srReconcile(); srDraw();
 }
 /* одобрена смяна „от следващия абонамент“: щом се появи подновеният абонамент, той става новия пакет */
@@ -4434,14 +4438,17 @@ async function srReconcile() {
     await sb.from('sub_requests').update({ status: 'done', handled_at: new Date().toISOString() }).eq('id', r.id); r.status = 'done';
     logEvent('change', `${cname(r.client_id)}: новият абонамент е ${np.name} (по заявка)`);
   }
-  SR = SR.filter(x => x.status === 'new' || x.status === 'approved_next');
+  SR = SR.filter(x => x.status === 'new' || x.status === 'approved_next' || x.status === 'self');
 }
 function srDraw() {
   const el = document.getElementById('srcard'); if (!el) return; const nw = SR.filter(x => x.status === 'new');
   const vis = r => { const c = S.clients.find(x => x.id === r.client_id); return !S.view || !c || (S.view.locations || []).includes(c.location); };
-  const L = nw.filter(vis); if (!L.length) { el.innerHTML = ''; return; }
+  const L = nw.filter(vis), SF = SR.filter(x => x.status === 'self').filter(vis); if (!L.length && !SF.length) { el.innerHTML = ''; return; }
+  const selfHtml = SF.length ? `<div class="card" style="margin-bottom:12px"><div class="row"><h2 style="flex:1;margin:0">Клиенти сами смениха часовете си</h2><span class="chip warn">${SF.length}</span></div>
+    ${SF.map(r => { const c = S.clients.find(x => x.id === r.client_id) || {}; return `<div style="border-top:1px solid var(--line);padding:10px 0;display:flex;gap:10px;align-items:center"><div style="flex:1"><b><a data-act="client" data-id="${c.id}">${esc(c.name || '')}</a></b> <span class="mute">· ${esc(c.location || '')} · ${fmt(ymd(new Date(r.created_at)))}</span><div style="font-size:14px">${esc(r.slots_text || '')}</div></div><button class="sm" data-act="srseen" data-id="${r.id}">Видях</button></div>`; }).join('')}</div>` : '';
+  if (!L.length) { el.innerHTML = selfHtml; return; }
   const pkN = id => (S.packages.find(p => p.id === id) || {}).name || '';
-  el.innerHTML = `<div class="card" style="margin-bottom:12px"><div class="row"><h2 style="flex:1;margin:0">Заявки за смяна на абонамент / часове</h2><span class="chip bad">${L.length}</span></div>
+  el.innerHTML = selfHtml + `<div class="card" style="margin-bottom:12px"><div class="row"><h2 style="flex:1;margin:0">Заявки за смяна на абонамент / часове</h2><span class="chip bad">${L.length}</span></div>
     ${L.map(r => { const c = S.clients.find(x => x.id === r.client_id) || {}, cur = (S.pstat || []).find(p => p.id === r.cur_pkg);
       return `<div style="border-top:1px solid var(--line);padding:12px 0;display:flex;flex-direction:column;gap:6px"><div class="row" style="gap:8px"><b style="flex:1"><a data-act="client" data-id="${c.id}">${esc(c.name || '')}</a> <span class="mute" style="font-weight:400">· ${esc(c.location || '')}</span></b><span class="mute" style="font-size:12px">${fmt(ymd(new Date(r.created_at)))}</span></div>
         <div style="font-size:14px">${cur ? esc(cur.package_name || '') + ` (${cur.used}/${cur.total})` : '—'}${r.new_package_id ? ` → <b>${esc(pkN(r.new_package_id))}</b> · ${r.mode === 'now' ? 'веднага' : 'от следващия'}` : ''}${Number(r.diff) > 0 ? ` · <b style="color:#f2b35b">доплаща ${eur(r.diff)}</b>` : ''}</div>
@@ -4450,6 +4457,7 @@ function srDraw() {
 }
 async function srAct(act, el) {
   const r = SR.find(x => String(x.id) === el.dataset.id); if (!r) return;
+  if (act === 'srseen') { await sb.from('sub_requests').update({ status: 'seen', handled_at: new Date().toISOString(), handled_by: S.me.row.id }).eq('id', r.id); return srLoad(); }
   if (act === 'srno') { if (!confirm(`Да откажа заявката на ${cname(r.client_id)}?`)) return; await sb.from('sub_requests').update({ status: 'rejected', handled_at: new Date().toISOString(), handled_by: S.me.row.id }).eq('id', r.id); logEvent('change', `Отказана заявка за смяна: ${cname(r.client_id)}`); return srLoad(); }
   const cur = (S.pstat || []).find(p => p.id === r.cur_pkg), np = r.new_package_id ? S.packages.find(p => p.id === r.new_package_id) : null, t = today();
   if (!confirm(`Одобряване: ${cname(r.client_id)}\n${r.slots_text || ''}\n\nЧасовете се сменят в графика${np ? ' и абонаментът се променя' : ''}. Продължи?`)) return;
@@ -5800,7 +5808,7 @@ document.addEventListener('click', async e => {
       case 'cpushon': await pushOn(); break;
       case 'cpushx': try { localStorage.setItem('nlt-push-x', '1'); } catch (e) { } clientApp(); break;
       case 'csubstart': case 'csubpk': case 'csubmode': case 'csubkeep': case 'csubadd': case 'csubsolo': case 'csubsolodel': case 'csubsend': await subAct(act, el); break;
-      case 'srok': case 'srno': await srAct(act, el); break;
+      case 'srok': case 'srno': case 'srseen': await srAct(act, el); break;
       case 'cinvreq': await clientInvoiceReq(el.dataset.m); break;
       case 'cinvpay': await clientInvoicePay(el.dataset.m); break;
       case 'invdone': case 'invno': await invoiceAct(act, el); break;
