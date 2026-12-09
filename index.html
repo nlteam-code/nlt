@@ -4021,6 +4021,20 @@ function cBalance() {
   const sumPk = (C.pkgs || []).reduce((a, p) => a + Number(p.price || 0), 0), sumCh = (C.chs || []).reduce((a, x) => a + Number(x.amount), 0), sumPay = (C.pays || []).reduce((a, x) => a + Number(x.amount), 0);
   return Math.round((sumPk + sumCh - sumPay) * 100) / 100;
 }
+/* групов абонамент с оставащи тренировки, но без достатъчно записани часове → напомняне (неизползваните отпадат) */
+function bookReminder(act, t) {
+  const p = act.filter(x => x.kind === 'group' && x.total && x.left > 0 && x.start_date <= ymd(addDays(parse(t), 7))).sort((a, b) => a.end_date.localeCompare(b.end_date))[0]; if (!p) return '';
+  const planned = C.bookings.filter(b => b.status === 'booked' && b.sessions && b.sessions.kind === 'group' && b.sessions.date >= t && b.sessions.date <= p.end_date).length;
+  const need = p.left - planned; if (need <= 0) return '';
+  if (LANG === 'en') return `<section class="c-card" data-act="cnav" data-t="book" style="cursor:pointer;border:1px solid #f2b35b;background:color-mix(in srgb,#f2b35b 12%,var(--c-card))" data-noi18n>
+    <div class="c-k" style="color:#f2b35b">Book your workouts</div>
+    <div style="display:flex;align-items:center;justify-content:space-between;gap:12px"><div><b style="font-size:24px">${need}</b> <span>${need === 1 ? 'workout not booked' : 'workouts not booked'}</span></div>${ic('plus', 24)}</div>
+    <div class="c-note" style="margin-top:6px">Your membership runs until <b>${fmt(p.end_date)}</b> and you have ${p.left} ${p.left === 1 ? 'workout' : 'workouts'} left${planned ? `, ${planned} booked` : ''}. Book ${need === 1 ? 'one more' : need + ' more'} — workouts that are not booked expire after ${fmt(p.end_date)}.</div></section>`;
+  return `<section class="c-card" data-act="cnav" data-t="book" style="cursor:pointer;border:1px solid #f2b35b;background:color-mix(in srgb,#f2b35b 12%,var(--c-card))">
+    <div class="c-k" style="color:#f2b35b">Запиши си тренировки</div>
+    <div style="display:flex;align-items:center;justify-content:space-between;gap:12px"><div><b style="font-size:24px">${need}</b> <span>${need === 1 ? 'незаписана тренировка' : 'незаписани тренировки'}</span></div>${ic('plus', 24)}</div>
+    <div class="c-note" style="margin-top:6px">Абонаментът ти е до <b>${fmt(p.end_date)}</b> и ти остават ${p.left} ${p.left === 1 ? 'тренировка' : 'тренировки'}${planned ? `, записан си за ${planned}` : ''}. Запиши се за ${need === 1 ? 'още една' : 'още ' + need} — незаписаните тренировки отпадат след ${fmt(p.end_date)}.</div></section>`;
+}
 function payReminder() {
   const bal = cBalance(); if (!(bal > 0.5)) return '';
   return `<section class="c-card c-due" data-act="cnav" data-t="pkg" style="cursor:pointer;border:1px solid var(--c-coral);background:color-mix(in srgb,var(--c-coral) 12%,var(--c-card))">
@@ -4048,6 +4062,7 @@ function clientHome(me, t, act) {
   const se = nb?.sessions;
   return `
   ${payReminder()}
+  ${bookReminder(act, t)}
   ${weighCard(t)}
   ${nutrCard()}
   ${nb ? `<section class="c-hero c-hero2 c-nx">
@@ -5164,6 +5179,7 @@ function clientNutr() {
     ${L.length > 1 ? `<div class="c-k" style="margin:14px 4px 6px">Предишни планове</div>${L.slice(1).map(x => `<details class="c-card"><summary><b>${esc(x.title || 'План')}</b> <span class="c-mute">· ${fmt(String(x.created_at).slice(0, 10))}</span></summary>${one(x)}</details>`).join('')}` : ''}`;
 }
 function renderClient() {
+  { let st = null; try { st = localStorage.getItem(LANG_KEY); } catch (e) { } const ml = S.me && S.me.row && S.me.row.lang; if (!st && ml && ml !== LANG) { LANG = ml === 'en' ? 'en' : 'bg'; document.documentElement.lang = LANG; } } /* езикът по подразбиране от профила (напр. чужденци → en), докато клиентът сам не избере */
   closeSheet(); document.body.classList.add('cm');
   const me = S.me.row, t = today(), act = cActivePkgs(t); C.tab = C.tab || 'home';
   const body = C.tab === 'book' ? clientBookTab(me, t, act) : C.tab === 'mine' ? clientMine(t) : C.tab === 'mas' ? clientMassageTab() : C.tab === 'pkg' ? clientPkg(t, act) : C.tab === 'rew' ? (REW_LOCKED ? progLocked('Награди', 'Скоро ще можеш да събираш награди за своите тренировки.') : clientRewards()) : C.tab === 'prog' ? `<h2 class="c-title">Прогрес</h2><div class="pg" id="pg"></div>` : C.tab === 'svc' ? clientServices() : C.tab === 'nutr' ? clientNutr() : clientHome(me, t, act);
