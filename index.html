@@ -3170,24 +3170,23 @@ async function dashView() {
   const ldN = (S.leadsDueList || []).length;
   if (ldN && !D.filterSet) D.filter = 'leads';
   $('#main').innerHTML = `
+    <style>.lgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:12px}.lcard{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:18px 20px;display:flex;flex-direction:column;gap:10px}
+    .lc-h{display:flex;align-items:center;gap:8px;font-weight:800;font-size:17px}.lc-h i{width:10px;height:10px;border-radius:50%}.lc-g{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 14px}.lc-k{font-size:12px;font-weight:600;color:var(--mute);text-transform:uppercase;letter-spacing:.05em}.lc-v{font-size:26px;font-weight:800;font-family:Montserrat,sans-serif}
+    .lc-p{display:flex;justify-content:space-between;gap:8px;font-size:14px;flex-wrap:wrap}.lc-bar{height:8px;background:var(--line);border-radius:6px;overflow:hidden}.lc-bar i{display:block;height:100%;border-radius:6px}.lc-f{font-size:14px;color:var(--mute)}.lc-f b{color:var(--ink)}
+    .needact{display:flex;flex-direction:column;gap:12px;min-width:0}.needact:empty{display:none}</style>
     <div id="lockpis" style="margin-bottom:12px"></div>
     <div class="card" id="paycard" style="margin-bottom:12px">${payCard()}</div>
+    <div id="trend8"></div>
+    <div class="needact" style="margin-bottom:12px"><div id="spcard"></div><div id="srcard"></div><div id="accard"></div><div id="chkcard"></div><div id="chkcl"></div><div id="npcard">${noProfCard()}</div><div id="cashcard"></div><div id="invcard"></div></div>
     <div class="cols dash2" style="margin-bottom:12px">
     <div class="card"><h2>Дневна активност</h2>
         ${alocBtns}
         <div class="row" style="margin-bottom:8px"><button class="sm" data-act="aday" data-d="-1">‹</button><b>${dd.toLocaleDateString('bg-BG', { weekday: 'long', day: 'numeric', month: 'long' })}</b><button class="sm" data-act="aday" data-d="1">›</button><button class="sm" data-act="aday" data-d="0">Днес</button></div>
         <div class="chips">${chip('afilter', 'leads', `${ldN ? '🔴 ' : ''}Запитвания`, D.filter, ` ${ldN}`)}${chip('afilter', 'paid', 'Платени', D.filter, ` ${cnt('paid')}`)}${chip('afilter', 'move', 'Смени на час', D.filter, ` ${cnt('move')}`)}${chip('afilter', 'all', 'Всички', D.filter, ` ${acts.length}`)}${chip('afilter', 'cancel', 'Отказани', D.filter, ` ${cnt('cancel')}`)}${chip('afilter', 'change', 'Сменени', D.filter, ` ${cnt('change')}`)}${chip('afilter', 'activated', 'Нови профили', D.filter, ` ${cnt('activated')}`)}</div>
         <div id="actlist" style="max-height:380px;overflow:auto">${D.filter === 'leads' ? '<div class="mute">Зареждане…</div>' : (shownActs.map(e => feRow(e, FEEDS)).join('') || '<div class="mute">Няма събития за този ден.</div>')}</div></div>
-    <div style="display:flex;flex-direction:column;gap:12px;min-width:0"><div id="spcard"></div><div id="srcard"></div><div id="accard"></div><div id="ttcard"></div></div></div>
-    <div class="card" id="sfcard" style="margin-bottom:12px">${subsFlowCard()}</div>
-    <div id="dupcard"></div>
-    <div id="invcard"></div>
-    <div id="cashcard"></div>
-    <div id="npcard" style="margin-top:12px;margin-bottom:12px">${noProfCard()}</div>
-    <div id="chkcard"></div>
-    <div id="chkcl"></div>`;
+    <div style="display:flex;flex-direction:column;gap:12px;min-width:0"><div class="card" id="sfcard">${subsFlowCard()}</div><div id="ttcard"></div></div></div>`;
   if (D.filter === 'leads') actLeads();
-  loadInvCard(); loadCashCard(); loadDupCard(); loadChkCard(); loadTeamTasks(); enrichMoves(); loadWeekCard(); loadSubsFlow(); loadLocKpis();
+  loadInvCard(); loadCashCard(); loadChkCard(); loadTeamTasks(); enrichMoves(); loadWeekCard(); loadSubsFlow(); loadLocKpis(); loadTrend8();
 }
 /* ред за масажното: брой и приход по ценоразпис (проведени) */
 async function masStats(a, z) {
@@ -3206,6 +3205,37 @@ async function finMonthExp(y, m) {
   return o;
 }
 const profitLine = (rev, exp) => { const p = rev - exp; return `<div class="ks" style="margin-top:2px">печалба <b style="color:var(--${p >= 0 ? 'ok' : 'bad'})">${eur(p)}</b> · разходи ${eur(exp)}</div>`; };
+/* карта на обект: цвят, две големи числа, изработено спрямо очаквано (лента), долен ред */
+const locCard = (col, name, big, done, tot, pct, foot) => `<div class="lcard" style="box-shadow:inset 0 4px 0 ${col}"><div class="lc-h"><i style="background:${col}"></i>${esc(name)}</div>
+  <div class="lc-g">${big.map(([k, v]) => `<div><div class="lc-k">${k}</div><div class="lc-v">${v}</div></div>`).join('')}</div>
+  <div class="lc-p"><span>Изработено <b>${eur(done)}</b></span><span class="mute">очаквано ~${eur(tot)}</span></div><div class="lc-bar"><i style="width:${pct}%;background:${col}"></i></div>
+  <div class="lc-f">${foot}</div></div>`;
+async function masCard(mS, t) {
+  const m = await masStats(mS, ymd(addDays(new Date(parse(t).getFullYear(), parse(t).getMonth() + 1, 1), -1)));
+  const FX = await finMonthExp(parse(t).getFullYear(), parse(t).getMonth() + 1), mx = FX['Масажно'] || 0, msal = Math.max(0, m.rev - mx) * FIN_MAS_SHARE, tot = m.rev + m.planRev;
+  return locCard(TRC['Масажи'], 'Масажно студио', [['Масажи', `${m.n} <span class="mute" style="font-size:15px">/ ${MAS_TARGET}</span>`], ['Средно', eur(m.n ? m.rev / m.n : 0)]], m.rev, tot, tot ? Math.min(100, Math.round(m.rev / tot * 100)) : 0,
+    `Клиенти <b>${m.cl}</b> · още ${m.plan} записани` + profitLine(m.rev, mx + msal).replace('разходи', 'разходи с масажист'));
+}
+/* посещения по седмици — последните 8 седмици, с броя и % разлика спрямо предната седмица */
+async function loadTrend8() {
+  const el = document.getElementById('trend8'); if (!el) return;
+  const from = ymd(addDays(parse(today()), -7 * 10));
+  const { data, error } = await sb.rpc('kpi_trend', { p_unit: 'week', p_from: from }); if (error || !document.getElementById('trend8')) { el.innerHTML = ''; return; }
+  const cw = ymd(addDays(parse(today()), -((parse(today()).getDay() + 6) % 7))); /* понеделник на текущата седмица — още тече */
+  const per = [...new Set((data || []).map(x => x.period))].filter(p => p < cw).sort().slice(-9);
+  const v = (p, l) => { const r = (data || []).find(x => x.period === p && x.location === l); return r ? Number(r.visits) : 0; };
+  const P = per.slice(1), W = 900, H = 300, L = 50, R = 50, T = 40, B = 40, n = P.length; if (n < 2) { el.innerHTML = ''; return; }
+  const all = P.flatMap(p => LOCS.map(l => v(p, l))), lo = Math.max(0, Math.min(...all) - 25), hi = Math.max(...all) + 20;
+  const X = i => L + i * (W - L - R) / (n - 1), Y = x => T + (H - T - B) * (1 - (x - lo) / (hi - lo || 1));
+  const lines = LOCS.map((l, li) => { const pts = P.map((p, i) => [X(i), Y(v(p, l)), v(p, l), v(per[i], l)]);
+    return `<polyline points="${pts.map(q => q[0].toFixed(0) + ',' + q[1].toFixed(0)).join(' ')}" fill="none" stroke="${TRC[l]}" stroke-width="3" stroke-linejoin="round"/>` +
+      pts.map(q => { const d = q[3] ? Math.round((q[2] - q[3]) / q[3] * 100) : 0, c = d > 0 ? '#4fd29a' : d < 0 ? '#ff7a7e' : '#a3acbe';
+        return `<circle cx="${q[0].toFixed(0)}" cy="${q[1].toFixed(0)}" r="5" fill="${TRC[l]}"/><text x="${q[0].toFixed(0)}" y="${(q[1] + (li ? 30 : -14)).toFixed(0)}" text-anchor="middle" style="fill:var(--ink);font-size:15px;font-weight:700">${q[2]} <tspan style="fill:${c};font-size:13px">${d > 0 ? '+' : ''}${d}%</tspan></text>`; }).join(''); }).join('');
+  const lab = P.map((p, i) => `<text x="${X(i).toFixed(0)}" y="${H - 10}" text-anchor="middle" style="fill:var(--mute);font-size:13px">${p.slice(8, 10)}.${p.slice(5, 7)}</text>`).join('');
+  el.innerHTML = `<div class="card" style="margin-bottom:12px"><div class="row" style="flex-wrap:wrap;gap:10px;margin-bottom:6px"><h2 style="margin:0;flex:1">Посещения · последни 8 седмици</h2>${LOCS.map(l => `<span style="font-size:14px"><i style="display:inline-block;width:14px;height:4px;border-radius:2px;background:${TRC[l]};vertical-align:middle;margin-right:6px"></i>${esc(l)}</span>`).join('')}</div>
+    <div style="overflow-x:auto"><svg viewBox="0 0 ${W} ${H}" style="width:100%;min-width:620px;height:auto;display:block" role="img" aria-label="Посещения по седмици"><line x1="20" x2="${W - 20}" y1="${H - B + 6}" y2="${H - B + 6}" stroke="var(--line)"/>${lab}${lines}</svg></div>
+    <div class="mute" style="font-size:13px">До всяка точка: посещения и разлика спрямо предната седмица. Текущата седмица още тече и не е показана.</div></div>`;
+}
 async function masKpiRow(kp, mS, t) {
   const m = await masStats(mS, ymd(addDays(new Date(parse(t).getFullYear(), parse(t).getMonth() + 1, 1), -1)));
   const FX = await finMonthExp(parse(t).getFullYear(), parse(t).getMonth() + 1), mx = FX['Масажно'] || 0, msal = Math.max(0, m.rev - mx) * FIN_MAS_SHARE;
@@ -3228,14 +3258,14 @@ async function loadLocKpis() {
     (S.pstat || []).filter(p => !Number(p.total) && Number(p.price) > 0 && p.end_date > t && p.start_date <= mE).forEach(p => { const L0 = locOf(p.client_id); const days = Math.round((parse(p.end_date) - parse(p.start_date)) / 864e5) + 1; const rest = Math.max(0, Math.round((parse(p.end_date < mE ? p.end_date : mE) - parse(t)) / 864e5)); fut[L0] = (fut[L0] || 0) + Number(p.price) / days * rest; }); }
   if (!document.getElementById('lockpis')) return;
   const kp = (l, v, sub) => `<div class="kpi"><div class="kl">${l}</div><div class="kv" style="font-size:22px">${v}</div><div class="ks">${sub || '&nbsp;'}</div></div>`;
-  el.innerHTML = LOCS.map(l => { const pay = (py.data || []).filter(p => locOf(p.client_id) === l).reduce((a, p) => a + Number(p.amount || 0), 0);
-    const sold = (S.pstat || []).filter(p => p.start_date >= mS && p.start_date <= t && locOf(p.client_id) === l), soldV = sold.reduce((a, p) => a + Number(p.price || 0), 0);
+  const LN = { 'Лерин': 'Лерин 53' };
+  el.innerHTML = `<div class="lgrid">` + LOCS.map(l => { const pay = (py.data || []).filter(p => locOf(p.client_id) === l).reduce((a, p) => a + Number(p.amount || 0), 0);
     const due = (D.bal || []).filter(r => r.bal > 0 && r.c.location === l).reduce((a, r) => a + r.bal, 0);
     const subsOn = d => new Set((S.pstat || []).filter(p => p.start_date <= d && p.end_date >= d && locOf(p.client_id) === l).map(p => p.client_id)).size;
     const aNow = subsOn(t), aPrev = subsOn(ymd(addDays(parse(t), -7))), dA = aNow - aPrev;
-    const expV = (E[l] || {})[mS] || 0, futV = fut[l] || 0;
-    return `<div class="row" style="align-items:stretch;gap:0;margin-bottom:6px"><div style="width:16px;display:flex;align-items:center" title="${esc(l)}"><i style="display:inline-block;width:6px;height:100%;min-height:60px;border-radius:3px;background:${TRC[l]}"></i></div>
-      <div class="kpis" style="flex:1;margin:0">${kp('Плащания', eur(pay), 'този месец')}${kp('Изработено', eur(expV), `очаквано до края на месеца ~${eur(expV + futV)}` + profitLine(expV, FX[l] || 0))}${kp('Абонаменти', eur(soldV), sold.length + ' започнали')}${kp('Дължими', eur(due), 'от клиенти')}${kp('Активни абонаменти', `${aNow} <span style="font-size:15px;color:var(--${dA > 0 ? 'ok' : dA < 0 ? 'bad' : 'mute'})">${dA > 0 ? '▲' : dA < 0 ? '▼' : '='}${dA ? Math.abs(dA) : ''}</span>`, `спрямо преди седмица (${aPrev})`)}</div></div>`; }).join('') + await masKpiRow(kp, mS, t);
+    const expV = (E[l] || {})[mS] || 0, futV = fut[l] || 0, tot = expV + futV, pct = tot ? Math.min(100, Math.round(expV / tot * 100)) : 0;
+    return locCard(TRC[l], LN[l] || l, [['Плащания', eur(pay)], ['Дължат', `<span style="color:var(--bad,#ff7a7e)">${eur(due)}</span>`]], expV, tot, pct,
+      `Активни абонаменти <b>${aNow}</b> <span style="color:var(--${dA > 0 ? 'ok' : dA < 0 ? 'bad' : 'mute'});font-weight:700">${dA > 0 ? '▲' : dA < 0 ? '▼' : '='}${dA ? Math.abs(dA) : ''}</span>` + profitLine(expV, FX[l] || 0)); }).join('') + await masCard(mS, t) + `</div>`;
 }
 /* запитванията в „Дневна активност“ (приоритет) */
 async function actLeads() {
