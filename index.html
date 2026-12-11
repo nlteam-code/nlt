@@ -2205,8 +2205,9 @@ function curPkg(cid) {
   const lim = new Date(parse(t).getTime() - 60 * 864e5).toISOString().slice(0, 10);
   return last && last.used < last.total && last.end_date >= lim ? last : null;
 }
-function pkgChip(p) {
-  if (!p) return '<span class="chip">без пакет</span>';
+function pkgChip(p, cid) {
+  if (!p) { const t = today(), fp = cid && (S.pstat || []).filter(q => q.client_id === cid && q.start_date > t).sort((x, y) => x.start_date.localeCompare(y.start_date))[0]; /* абонамент, който започва по-късно (напр. от следващото посещение) */
+    return fp ? `<span class="chip ok" title="Абонаментът започва на ${fmt(fp.start_date)}">${fp.total ? `0/${fp.total} ${fp.kind === 'solo' ? 'перс.' : 'груп.'}` : 'без лимит'} · от ${fmt(fp.start_date).slice(0, 5)} до ${fmt(fp.end_date)}</span>` : '<span class="chip">без пакет</span>'; }
   const left = p.total - p.used, days = Math.round((parse(p.end_date) - parse(today())) / 864e5);
   const cls = left <= 0 ? 'bad' : (left <= 1 || days <= 3) ? 'warn' : 'ok';
   /* изчерпан абонамент: показва 0/N — следващото посещение е първото от новия абонамент */
@@ -2244,7 +2245,7 @@ function drawClients() {
     <div class="chips" style="margin-bottom:8px"><button class="${S.csts.length ? '' : 'on'}" data-act="cstat" data-k="all">Всички${S.owner ? ` · ${base.length}` : ''}</button>${Object.entries(CST).map(([k, l]) => `<button class="${S.csts.includes(k) ? 'on' : ''}" data-act="cstat" data-k="${k}">${l}${S.owner ? ` · ${cnt(k)}` : ''}</button>`).join('')}</div>
     <div class="mute" style="margin-bottom:6px">${S.owner ? `${list.length} клиента` : 'Клиенти'}${S.csts.length ? ' · ' + S.csts.map(k => CST[k]).join(', ') : ''}${S.cloc !== 'all' ? ' · ' + esc(S.cloc) : ''}</div>
     <div class="tw"><table><thead><tr>${th('name', 'Име')}${th('st', 'Статус')}${th('loc', 'Обект')}${th('ph', 'Телефон')}${th('pkg', 'Пакет')}${th('prof', 'Профил', 'Активирал профила си в приложението')}</tr></thead><tbody>
-    ${list.slice(0, 400).map(c => { const k = cstat(c); return `<tr class="click" data-act="client" data-id="${c.id}"><td>${esc(c.name)}</td><td><span class="chip ${stCls[k]}">${CST[k]}</span>${k === 'check' ? `<div class="mute" style="font-size:11px;margin-top:2px">${esc(creason(c))}</div>` : ''}</td><td>${esc(c.location || '–')}</td><td>${esc(showPh(c))}</td><td>${pkgChip(curPkg(c.id))}</td><td>${c.user_id ? '<span class="chip ok" title="Активирал профила си">✓</span>' : ''}</td></tr>`; }).join('')}
+    ${list.slice(0, 400).map(c => { const k = cstat(c); return `<tr class="click" data-act="client" data-id="${c.id}"><td>${esc(c.name)}</td><td><span class="chip ${stCls[k]}">${CST[k]}</span>${k === 'check' ? `<div class="mute" style="font-size:11px;margin-top:2px">${esc(creason(c))}</div>` : ''}</td><td>${esc(c.location || '–')}</td><td>${esc(showPh(c))}</td><td>${pkgChip(curPkg(c.id), c.id)}</td><td>${c.user_id ? '<span class="chip ok" title="Активирал профила си">✓</span>' : ''}</td></tr>`; }).join('')}
     </tbody></table></div>`;
   const qi = $('#cq'); qi.oninput = e => { S.q = e.target.value; const pos = e.target.selectionStart; drawClients(); const n = $('#cq'); n.focus(); n.setSelectionRange(pos, pos); };
   $('#cf').onchange = e => { S.cfilter = e.target.value; drawClients(); };
@@ -2741,7 +2742,7 @@ function payCardBody() {
     <div class="chips" style="margin-bottom:6px">${locs.map(([v, l]) => ch('ploc', v, l, payLoc(), ` <span class="mute">${cnt(v)}</span>`)).join('')}</div>
     <div class="chips">${S.owner ? `${ch('ptab', 'due', 'Трябва да платят', D.tab, ` ${due.length} · ${eur(sumAbs(due))}`)}${ch('ptab', 'credit', 'Преплатили', D.tab, ` ${cred.length} · ${eur(sumAbs(cred))}`)}${ch('ptab', 'even', 'Изравнени', D.tab, ` ${even.length}`)}${ch('ptab', 'hist', 'История', D.tab)}${ch('ptab', 'audit', '🕓 Дневник', D.tab)}` : `${ch('ptab', 'due', 'Трябва да платят', D.tab, ` ${due.length}`)}${ch('ptab', 'hist', 'История на плащанията', D.tab)}`}</div>
     <div class="tw" id="paytw" style="max-height:340px;overflow:auto"><table><thead><tr><th>Клиент</th><th>${D.tab === 'due' ? 'Дължимо' : D.tab === 'credit' ? 'В кредит' : 'Баланс'}</th><th>Обект</th><th>Пакет</th><th></th></tr></thead><tbody>
-    ${list.slice(0, 150).map(r => `<tr data-cid="${r.c.id}"><td><b>${esc(r.c.name)}</b></td><td>${D.tab === 'due' ? `<span class="neg">−${eur(r.bal)}</span>` : D.tab === 'credit' ? `<span class="pos">+${eur(-r.bal)}</span>` : eur(0)}</td><td class="mute">${esc(r.c.location || '—')}</td><td>${pkgChip(curPkg(r.c.id))}</td>
+    ${list.slice(0, 150).map(r => `<tr data-cid="${r.c.id}"><td><b>${esc(r.c.name)}</b></td><td>${D.tab === 'due' ? `<span class="neg">−${eur(r.bal)}</span>` : D.tab === 'credit' ? `<span class="pos">+${eur(-r.bal)}</span>` : eur(0)}</td><td class="mute">${esc(r.c.location || '—')}</td><td>${pkgChip(curPkg(r.c.id), r.c.id)}</td>
     <td style="white-space:nowrap">${D.tab === 'due' ? `<button class="sm pri" data-act="quickpay" data-id="${r.c.id}" data-amt="${r.bal}">Платено</button> ` : ''}<button class="sm" data-act="client" data-id="${r.c.id}">Отвори</button>${D.tab === 'due' ? ` <button class="sm danger" data-act="debtdel" data-id="${r.c.id}" data-amt="${r.bal}" title="Отписва дължимото — клиентът става изравнен">Изтрий дълга</button>` : ''}</td></tr>`).join('') || '<tr><td colspan="5" class="mute">Няма.</td></tr>'}</tbody></table></div>
     <p class="mute">Дължимото = цени на пакетите + такси − плащания. Клиенти без пакети, такси и плащания не се показват.</p>`;
 }
