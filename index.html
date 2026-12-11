@@ -1408,13 +1408,15 @@ async function kpiOwner() {
   const act = kc.filter(c => c.status === 'Active');
   const active = act.filter(c => c.done_28 > 0), prevActive = act.filter(c => c.done_prev_28 > 0);
   const lc = ymd(addDays(new Date(), -56)), LF = S.left || {};
+  if (!S.pstat || !S.pstat.length) S.pstat = await loadPstat();
+  const futPk = id => (S.pstat || []).some(p => p.client_id === id && p.start_date > today()); /* абонамент, който започва по-късно (от следващото посещение) */
   /* спрели = идвали последните 28 дни, а сега са неактивни или нямат нито абонамент, нито записани часове (без еднократните) */
-  const stopRule = c => c.done_28 > 0 && (c.status === 'Inactive' || c.status === 'Paused' || ((!c.pkg_end || c.pkg_end < today()) && !c.next_visit)) && (S.ctype || {})[c.client_id] !== 'single' && !(S.singles && S.singles.has(c.client_id) && !c.pkg_end && c.status !== 'Inactive');
+  const stopRule = c => c.done_28 > 0 && (c.status === 'Inactive' || c.status === 'Paused' || ((!c.pkg_end || c.pkg_end < today()) && !c.next_visit && !futPk(c.client_id))) && (S.ctype || {})[c.client_id] !== 'single' && !(S.singles && S.singles.has(c.client_id) && !c.pkg_end && c.status !== 'Inactive');
   const lost = kc.filter(stopRule).sort((a, b) => (LF[b.client_id] ? 1 : 0) - (LF[a.client_id] ? 1 : 0) || b.done_prev_28 - a.done_prev_28);
   if (!S.pstat || !S.pstat.length) S.pstat = await loadPstat();
   const back = act.filter(c => c.done_28 > 0 && c.done_prev_28 === 0 && !pilOnly(c.client_id));
   const risk = act.filter(c => c.at_risk).sort((a, b) => (b.days_since || 0) - (a.days_since || 0));
-  const noPkg = act.filter(c => c.done_28 > 0 && !c.pkg_end).sort((a, b) => b.done_28 - a.done_28);
+  const noPkg = act.filter(c => c.done_28 > 0 && !c.pkg_end && !futPk(c.client_id)).sort((a, b) => b.done_28 - a.done_28);
   const lostBy = l => lost.filter(c => c.location === l).length;
   const churn = pct(lost.length, prevActive.length || 1) * (prevActive.length ? 1 : 0);
   const churnPct = prevActive.length ? Math.round(lost.length / prevActive.length * 100) : 0;
@@ -1475,7 +1477,7 @@ async function kpiOwner() {
   const lists = { lost: ['Спрели', lost], back: ['Започнали / върнали се', back.sort((x, y) => y.done_28 - x.done_28)], risk: ['В риск', risk], nopkg: ['Без абонамент', noPkg] }, cur = lists[D.klist] || lists.lost;
   const list = `<div class="card" style="margin-bottom:14px;overflow:auto"><div class="row" style="margin-bottom:8px"><h3 style="margin:0">Клиенти за действие</h3><span class="sp"></span><select id="klist-sel" style="font-weight:600">${Object.entries(lists).map(([k, [l, a]]) => `<option value="${k}" ${D.klist === k ? 'selected' : ''}>${l} · ${a.length}</option>`).join('')}</select></div>
     <table><thead><tr><th>Клиент</th><th>Обект</th><th>Преди (4 седм.)</th><th>Сега (4 седм.)</th><th>Последно</th><th>Абонамент</th></tr></thead><tbody>
-    ${cur[1].slice(0, 40).map(c => `<tr class="click" data-act="client" data-id="${c.client_id}"><td><b>${esc(c.name)}</b>${cur === lists.lost && (S.left || {})[c.client_id] ? ` <span class="mute" style="font-size:12px">· напуснал(а) ${fmt(S.left[c.client_id])}</span>` : ''}</td><td>${esc(c.location || '')}</td><td>${c.done_prev_28}</td><td>${c.done_28}</td><td>${c.last_visit ? fmt(c.last_visit) + ` <span class="mute">· ${c.days_since} дни</span>` : '–'}</td><td>${c.pkg_end ? 'до ' + fmt(c.pkg_end) + ` · ${c.pkg_left} ост.` : '<span class="chip warn">няма</span>'}</td></tr>`).join('') || '<tr><td colspan="6" class="mute">Няма клиенти в този списък.</td></tr>'}</tbody></table>
+    ${cur[1].slice(0, 40).map(c => `<tr class="click" data-act="client" data-id="${c.client_id}"><td><b>${esc(c.name)}</b>${cur === lists.lost && (S.left || {})[c.client_id] ? ` <span class="mute" style="font-size:12px">· напуснал(а) ${fmt(S.left[c.client_id])}</span>` : ''}</td><td>${esc(c.location || '')}</td><td>${c.done_prev_28}</td><td>${c.done_28}</td><td>${c.last_visit ? fmt(c.last_visit) + ` <span class="mute">· ${c.days_since} дни</span>` : '–'}</td><td>${c.pkg_end ? 'до ' + fmt(c.pkg_end) + ` · ${c.pkg_left} ост.` : futPk(c.client_id) ? pkgChip(null, c.client_id) : '<span class="chip warn">няма</span>'}</td></tr>`).join('') || '<tr><td colspan="6" class="mute">Няма клиенти в този списък.</td></tr>'}</tbody></table>
     ${cur[1].length > 40 ? `<div class="mute" style="margin-top:6px">Показани са първите 40 от ${cur[1].length}.</div>` : ''}</div>`;
   const more = `<details class="card" style="margin-bottom:14px"><summary style="cursor:pointer;font-weight:600">Още показатели · най-заети часове, честота, източник</summary>${heatGrid(ht.data || [])}${freqBlock(kc, locs)}${sourcesBlock(sr.data)}</details>`;
   $('#main').innerHTML = `<div class="row" style="margin-bottom:12px;flex-wrap:wrap"><b style="font-size:18px">KPI</b><span class="sp"></span>
@@ -1557,7 +1559,7 @@ async function whyBlock(kc, trW, locs) {
     const cl = Object.values(per), sum = (a, f) => a.reduce((s, c) => s + f(c), 0);
     const nowT = sum(cl, c => c.n), prevT = sum(cl, c => c.p);
     const lost = cl.filter(c => c.p > 0 && c.n === 0).sort((a, b) => b.p - a.p);
-    const lostNoPkg = lost.filter(c => { const k = kcm[c.id]; return !k || !k.pkg_end || k.pkg_end < tt; }), lostLeft = lost.filter(c => (kcm[c.id] || {}).status === 'Inactive' || (S.left || {})[c.id]), lostPaused = lost.filter(c => (kcm[c.id] || {}).status === 'Paused');
+    const lostNoPkg = lost.filter(c => { const k = kcm[c.id]; return (!k || !k.pkg_end || k.pkg_end < tt) && !(S.pstat || []).some(p => p.client_id === c.id && p.start_date > tt); }), lostLeft = lost.filter(c => (kcm[c.id] || {}).status === 'Inactive' || (S.left || {})[c.id]), lostPaused = lost.filter(c => (kcm[c.id] || {}).status === 'Paused');
     const less = cl.filter(c => c.n > 0 && c.n < c.p).sort((a, b) => (b.p - b.n) - (a.p - a.n)), more = cl.filter(c => c.p > 0 && c.n > c.p).sort((a, b) => (b.n - b.p) - (a.n - a.p)), fresh = cl.filter(c => c.p === 0 && c.n > 0).sort((a, b) => b.n - a.n);
     const vLost = sum(lost, c => c.p), vLess = sum(less, c => c.p - c.n), vMore = sum(more, c => c.n - c.p), vNew = sum(fresh, c => c.n);
     const sA = (cs || []).filter(x => x.location === l && x.date >= mid).length, sP = (cs || []).filter(x => x.location === l && x.date < mid).length;
@@ -2231,7 +2233,7 @@ function drawClients() {
     return true;
   }).sort((a, b) => ({ active: 0, single: 1, check: 2, inactive: 3 })[cstat(a)] - ({ active: 0, single: 1, check: 2, inactive: 3 })[cstat(b)] || a.name.localeCompare(b.name, 'bg'));
   if (S.csort) { const { k, d } = S.csort, SO = { active: 0, single: 1, check: 2, inactive: 3 };
-    const pv = c => { const p = curPkg(c.id); return p ? (p.total - p.used) * 1000 + Math.max(0, (parse(p.end_date) - parse(today())) / 864e5) : -1; };
+    const pv = c => { const p = curPkg(c.id) || (S.pstat || []).filter(q => q.client_id === c.id && q.start_date > today()).sort((x, y) => x.start_date.localeCompare(y.start_date))[0]; return p ? (p.total - p.used) * 1000 + Math.max(0, (parse(p.end_date) - parse(today())) / 864e5) : -1; };
     const key = { name: c => c.name, st: c => SO[cstat(c)], loc: c => c.location || '', ph: c => c.phone || '', pkg: pv, prof: c => c.user_id ? 0 : 1 }[k];
     list.sort((a, b) => { const x = key(a), y = key(b); return (typeof x === 'number' ? x - y : String(x).localeCompare(String(y), 'bg')) * d || a.name.localeCompare(b.name, 'bg'); }); }
   const th = (k, l, t) => `<th class="click" data-act="csort" data-k="${k}" style="cursor:pointer;user-select:none;white-space:nowrap"${t ? ` title="${t}"` : ''}>${l} ${S.csort && S.csort.k === k ? (S.csort.d > 0 ? '▲' : '▼') : '<span class="mute">↕</span>'}</th>`;
