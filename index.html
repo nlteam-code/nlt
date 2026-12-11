@@ -89,7 +89,7 @@ label.f input,label.f select{color:var(--ink)}
 .vw-r:last-child{border-radius:0 0 10px 10px}
 .vw-h + .vw-r:last-child{border-radius:10px}
 .vw-r.dim{opacity:.55}
-.vw-day{width:44px;flex:none;font-size:12px;font-weight:700;color:var(--mute)}
+.vw-day{width:62px;flex:none;white-space:nowrap;font-size:12px;font-weight:700;color:var(--mute)}
 .vw-day.hot{color:#eb4c51}
 .vw-tm{width:42px;flex:none;font-weight:700;font-variant-numeric:tabular-nums}
 .vw-no{flex:none;font-size:12px;font-weight:700;padding:2px 8px;border-radius:999px;background:rgba(95,191,138,.14);color:#5fbf8a;font-variant-numeric:tabular-nums;margin-right:4px}.vw-no.end{background:rgba(242,179,91,.18);color:#f2b35b}.vw-no.nw{background:rgba(255,255,255,.07);color:var(--mute,#9aa0aa)}
@@ -2348,7 +2348,7 @@ async function openClient(id, tab) {
       const group = (list, key) => { const g = []; list.forEach(x => { const m = monday(key(x)); let last = g[g.length - 1]; if (!last || last.m !== m) g.push(last = { m, items: [] }); last.items.push(x); }); return g; };
       const thisMon = monday(t0);
       const wkName = m => m === thisMon ? 'Тази седмица' : m === ymd(addDays(parse(thisMon), 7)) ? 'Следващата седмица' : m === ymd(addDays(parse(thisMon), -7)) ? 'Миналата седмица' : '';
-      const day = d => { const x = parse(d); return `<span class="vw-day${d === t0 ? ' hot' : ''}">${WDS[x.getDay()]} ${x.getDate()}</span>`; };
+      const day = d => { const x = parse(d); return `<span class="vw-day${d === t0 ? ' hot' : ''}">${WDS[x.getDay()]} ${x.getDate()}.${String(x.getMonth() + 1).padStart(2, '0')}</span>`; };
       /* кое посещение кой номер е от абонамента (броят се проведените и късните откази по абонамент; бъдещите — по реда, в който ще се случат) */
       const VN = {}; { const PK = pk.map(q => ({ ...q, cf: (arm[q.id] || {}).counted_from, ub: Number((arm[q.id] || {}).used_before || 0) })).sort((a1, b1) => a1.start_date.localeCompare(b1.start_date));
         const ev = [...past.concat(todayDone).filter(b => b.use_plan && (b.status === 'done' || (b.status === 'cancelled' && b.late))), ...up.filter(b => b.use_plan && b.status === 'booked')].sort((a1, b1) => (a1.sessions.date + a1.sessions.start_time).localeCompare(b1.sessions.date + b1.sessions.start_time));
