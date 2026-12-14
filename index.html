@@ -4040,11 +4040,30 @@ async function reviewMark(field) {
 }
 /* ── push известия (клиенти) ── */
 const PUSH_OK = () => 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
+/* iPhone приложението NLTEAM: известия през Apple (APNs) — уеб известията не работят вътре в приложението */
+const NPUSH = () => { try { return !!(window.Capacitor && window.Capacitor.getPlatform && window.Capacitor.getPlatform() === 'ios' && window.Capacitor.Plugins && window.Capacitor.Plugins.PushNotifications); } catch (e) { return false; } };
+async function nativePushToken() {
+  const P = window.Capacitor.Plugins.PushNotifications;
+  let st = await P.checkPermissions(); if (st.receive === 'prompt' || st.receive === 'prompt-with-rationale') st = await P.requestPermissions();
+  if (st.receive !== 'granted') throw new Error('отказани от телефона (Настройки → NLTEAM → Известия)');
+  return await new Promise((res, rej) => { let done = false; const h1 = P.addListener('registration', t => { if (!done) { done = true; res(t.value); } }), h2 = P.addListener('registrationError', e => { if (!done) { done = true; rej(new Error(e && e.error || 'регистрацията не успя')); } }); P.register(); setTimeout(() => { if (!done) { done = true; rej(new Error('няма отговор от Apple')); } }, 20000); });
+}
+async function nativePushOn(asStaff) {
+  try {
+    const tok = await nativePushToken(), ep = 'apns:' + tok;
+    await sb.from('push_subs').delete().eq('endpoint', ep);
+    const row = { endpoint: ep, p256dh: 'apns', auth: 'apns', ua: navigator.userAgent.slice(0, 200) }; row[asStaff ? 'staff_id' : 'client_id'] = S.me.row.id;
+    const r = await sb.from('push_subs').insert(row); if (r.error && !/duplicate/i.test(r.error.message)) return fail(r.error, 'Известията не се записаха');
+    try { localStorage.setItem('nlt-apns', ep); } catch (e) { }
+    toast('Известията са включени ✓'); if (asStaff) spLoad(); else { C.pushOn = true; clientApp(); }
+  } catch (e) { toast('Известията не се включиха: ' + (e.message || e)); }
+}
+async function nativePushState(asStaff) { try { const ep = localStorage.getItem('nlt-apns'); if (!ep) return false; const st = await window.Capacitor.Plugins.PushNotifications.checkPermissions(); if (st.receive !== 'granted') return false; const { data } = await sb.from('push_subs').select('id').eq('endpoint', ep).eq(asStaff ? 'staff_id' : 'client_id', S.me.row.id).limit(1); return !!(data && data.length); } catch (e) { return false; } }
 const IS_IOS = /iPhone|iPad|iPod/.test(navigator.userAgent), IS_PWA = (window.matchMedia && matchMedia('(display-mode: standalone)').matches) || navigator.standalone === true;
-async function pushState() { try { if (!PUSH_OK() || Notification.permission !== 'granted') return false; const r = await navigator.serviceWorker.getRegistration('/'); const s = r && await r.pushManager.getSubscription(); return !!s; } catch (e) { return false; } }
+async function pushState() { if (NPUSH()) return nativePushState(false); try { if (!PUSH_OK() || Notification.permission !== 'granted') return false; const r = await navigator.serviceWorker.getRegistration('/'); const s = r && await r.pushManager.getSubscription(); return !!s; } catch (e) { return false; } }
 function pushCard() {
-  if (S.previewClient || C.pushOn || IN_APP) return ''; try { if (localStorage.getItem('nlt-push-x')) return ''; } catch (e) { }
-  const ios = IS_IOS && !IS_PWA; if (!ios && (!PUSH_OK() || Notification.permission === 'denied')) return '';
+  if (S.previewClient || C.pushOn || (IN_APP && !NPUSH())) return ''; try { if (localStorage.getItem('nlt-push-x')) return ''; } catch (e) { }
+  const ios = IS_IOS && !IS_PWA && !NPUSH(); if (!ios && !NPUSH() && (!PUSH_OK() || Notification.permission === 'denied')) return '';
   return `<section class="c-card" style="display:flex;gap:12px;align-items:center"><div style="font-size:26px" aria-hidden="true">🔔</div><div style="flex:1"><b>Включи известията</b><div class="c-mute" style="font-size:13px;margin-top:2px">${ios ? 'На iPhone: натисни <b>Сподели</b> → „Добави към началния екран“ и отвори NLT от иконата. После включи известията оттук.' : 'Напомняния за тренировките и абонамента направо на телефона.'}</div></div>${ios ? '' : '<button class="c-btn solid sm" data-act="cpushon">Включи</button>'}<button class="c-btn sm" data-act="cpushx" aria-label="Скрий" style="padding:0 12px">✕</button></section>`;
 }
 /* ── iPhone приложението NLTEAM: банер в браузъра, докато клиентът не влезе веднъж от приложението ── */
@@ -4061,11 +4080,13 @@ function appCard() {
 async function spLoad() {
   const el = document.getElementById('spcard'); if (!el || !S.me || S.me.role === 'client' || S.previewClient) return;
   let x = null; try { x = localStorage.getItem('nlt-sp-x'); } catch (e) { }
+  if (NPUSH()) { const on = await nativePushState(true); el.innerHTML = on || x ? '' : `<div class="card" style="margin-bottom:12px;display:flex;gap:10px;align-items:center;border:1px solid var(--coral,#eb4c51)"><div style="flex:1"><b>🔔 Известия на този телефон</b><div class="mute" style="font-size:13px">Записвания, откази, смени на часове, нови клиенти и заявки — ${S.owner ? 'всичко' : 'за твоя обект'}.</div></div><button class="pri sm" data-act="spon">Включи</button><button class="sm" data-act="spx">Не сега</button></div>`; return; }
   if (!PUSH_OK()) { el.innerHTML = IS_IOS && !x ? `<div class="card" style="margin-bottom:12px;display:flex;gap:10px;align-items:center"><div style="flex:1"><b>🔔 Известия на телефона</b><div class="mute" style="font-size:13px">На iPhone: отвори app.newleveltraining.bg в Safari → Сподели → „Добави към началния екран“, влез оттам и натисни „Включи“.</div></div><button class="sm" data-act="spx">Скрий</button></div>` : ''; return; }
   let on = false; try { const r = await navigator.serviceWorker.getRegistration('/'); const sub = r && await r.pushManager.getSubscription(); if (sub && Notification.permission === 'granted') { const { data } = await sb.from('push_subs').select('id').eq('endpoint', sub.endpoint).eq('staff_id', S.me.row.id).limit(1); on = !!(data && data.length); } } catch (e) { }
   el.innerHTML = on || x ? '' : `<div class="card" style="margin-bottom:12px;display:flex;gap:10px;align-items:center;border:1px solid var(--coral,#eb4c51)"><div style="flex:1"><b>🔔 Известия на този телефон</b><div class="mute" style="font-size:13px">Записвания, откази, смени на часове, нови клиенти и заявки — ${S.owner ? 'всичко' : 'за твоя обект'}.</div></div><button class="pri sm" data-act="spon">Включи</button><button class="sm" data-act="spx">Не сега</button></div>`;
 }
 async function spOn() {
+  if (NPUSH()) return nativePushOn(true);
   try {
     const reg = await navigator.serviceWorker.register('/sw.js'); await navigator.serviceWorker.ready;
     const perm = await Notification.requestPermission(); if (perm !== 'granted') return toast('Известията са отказани от телефона');
@@ -4079,6 +4100,7 @@ async function spOn() {
 }
 function b64u(k) { const p = '='.repeat((4 - k.length % 4) % 4), b = atob((k + p).replace(/-/g, '+').replace(/_/g, '/')); return Uint8Array.from([...b].map(c => c.charCodeAt(0))); }
 async function pushOn() {
+  if (NPUSH()) return nativePushOn(false);
   try {
     const reg = await navigator.serviceWorker.register('/sw.js'); await navigator.serviceWorker.ready;
     const perm = await Notification.requestPermission(); if (perm !== 'granted') return toast('Известията са отказани от телефона');
