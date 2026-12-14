@@ -1927,13 +1927,30 @@ async function sessClients(id) {
     <p class="mute" style="margin-top:10px">„Абонамент“ — отчита се от абонамента. „Еднократно“ — таксува се (веднага, ако часът е започнал; иначе при започване). „Безплатно“ — без такса и без посещение от абонамента.</p>
     <div class="row"><button data-act="sess" data-id="${s.id}">✎ Отвори часа</button></div></div>`);
 }
+/* ── Въпроси Да/Не до записаните в час ── */
+async function sqLoad(s) {
+  const box = $('#s-qlist'); if (!box || $('#sess')?.dataset.sid !== s.id) return;
+  const yn = $('#s-qyn'); if (yn) yn.onchange = () => { $('#s-qtw').style.display = yn.checked ? '' : 'none'; };
+  const sel = $('#s-qtgt');
+  if (sel) { const from = ymd(addDays(parse(s.date), -7)), to = ymd(addDays(parse(s.date), 14));
+    const { data: ss } = await sb.from('sessions').select('id,date,start_time,title,kind,capacity,trainer_id,bookings(status)').eq('location', s.location).eq('kind', s.kind).eq('cancelled', false).gte('date', from < today() ? today() : from).lte('date', to).neq('id', s.id).order('date').order('start_time').limit(300);
+    sel.innerHTML = '<option value="">— само събери отговорите —</option>' + (ss || []).map(x => { const n = x.bookings.filter(b => b.status !== 'cancelled').length, d = parse(x.date); return `<option value="${x.id}">${['Нд', 'Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб'][d.getDay()]} ${fmt(x.date).slice(0, 5)} ${hm(x.start_time)} · ${esc(x.title || KIND[x.kind])} · ${esc((tn(x.trainer_id) || '').split(' ')[0])}${x.capacity ? ` (${n}/${x.capacity})` : ''}</option>`; }).join(''); }
+  const { data: qs } = await sb.from('session_questions').select('id,text,target_session_id,created_at,session_answers(client_id,answer,answered_at,moved)').eq('session_id', s.id).order('created_at', { ascending: false });
+  if (!qs || !qs.length) { box.innerHTML = ''; return; }
+  const tids = [...new Set(qs.map(q => q.target_session_id).filter(Boolean))];
+  const { data: ts } = tids.length ? await sb.from('sessions').select('id,date,start_time').in('id', tids) : { data: [] };
+  const tl = id => { const x = (ts || []).find(y => y.id === id); return x ? `${fmt(x.date).slice(0, 5)} ${hm(x.start_time)}` : ''; };
+  box.innerHTML = qs.map(q => { const A = q.session_answers || [], y = A.filter(a => a.answer === true).length, n = A.filter(a => a.answer === false).length, w = A.filter(a => a.answer == null).length;
+    return `<div class="card" style="margin-top:10px;padding:10px 12px"><div style="font-weight:600">❓ ${esc(q.text)}</div><div class="mute" style="font-size:12px;margin:2px 0 6px">${fmt(String(q.created_at).slice(0, 10))}${q.target_session_id ? ` · при „Да“ → ${tl(q.target_session_id)}` : ''} · Да ${y} · Не ${n} · чакат ${w}</div>
+      ${A.slice().sort((a, b) => cname(a.client_id).localeCompare(cname(b.client_id), 'bg')).map(a => `<div class="row" style="gap:8px;padding:3px 0;font-size:14px"><span style="flex:1">${esc(cname(a.client_id))}</span>${a.answer === true ? `<span class="chip ok">Да${a.moved ? ' · преместен' : ''}</span>` : a.answer === false ? '<span class="chip bad">Не</span>' : '<span class="chip">чака</span>'}</div>`).join('')}</div>`; }).join('');
+}
 async function openSession(id) {
   const { data: s, error } = await sb.from('sessions').select('*,bookings(id,status,late,use_plan,client_id)').eq('id', id).single();
   if (error) return fail(error, 'Часът не се отвори');
   /* отказите без такса (клиентът си е сменил часа или се е отписал навреме) не се показват — остават само късните откази, които се таксуват */
   s.bookings = s.bookings.filter(b => !(b.status === 'cancelled' && !b.late));
   const paused = s.bookings.filter(b => b.status !== 'cancelled' && pausedC(b.client_id));
-  const act = s.bookings.filter(b => b.status !== 'cancelled' && !pausedC(b.client_id)); D.sessLoc = s.location;
+  const act = s.bookings.filter(b => b.status !== 'cancelled' && !pausedC(b.client_id)); D.sessLoc = s.location; setTimeout(() => sqLoad(s), 0);
   const trainers = S.staff.filter(t => t.active);
   const rows = s.bookings.filter(b => !pausedC(b.client_id)).slice().sort((a, b) => cname(a.client_id).localeCompare(cname(b.client_id), 'bg')).map(b => `
     <div class="bk" data-bid="${b.id}">
@@ -1963,7 +1980,10 @@ async function openSession(id) {
     <h3>Записани (${act.length}${s.capacity && s.kind !== 'solo' ? ' от ' + s.capacity : ''})</h3>
     <div id="bks">${rows || '<div class="mute">Няма записани.</div>'}</div>${paused.length ? `<div class="mute" style="font-size:12px;margin-top:6px" title="Абонаментът им е замразен – не се показват в графика, докато не се размразят">⏸ В пауза (скрити): ${paused.map(b => esc(cname(b.client_id))).join(', ')}</div>` : ''}
     <div style="margin-top:10px"><input id="add-q" placeholder="+ Добави клиент (търси по име)…" style="width:100%" autocomplete="off"><div id="add-res" class="res hide"></div></div>
-    ${act.length ? `<details style="margin-top:12px"><summary style="cursor:pointer;font-weight:600">✉ Съобщение до записаните (${act.length})</summary><textarea id="s-msg" rows="3" maxlength="500" placeholder="Напр. Днес започваме 10 минути по-късно." style="width:100%;margin-top:8px"></textarea><div class="row" style="margin-top:6px"><button class="pri sm" data-act="smsg">Изпрати известие</button><span class="mute" style="font-size:12px">Получават го всички записани в часа, които имат включени известия в приложението.</span></div></details>` : ''}
+    ${act.length ? `<details style="margin-top:12px" id="s-msgbox"><summary style="cursor:pointer;font-weight:600">✉ Съобщение / въпрос до записаните (${act.length})</summary><textarea id="s-msg" rows="3" maxlength="500" placeholder="Напр. Може ли утре да дойдете в 7:30 вместо в 6:30?" style="width:100%;margin-top:8px"></textarea>
+      <label class="row" style="gap:6px;margin-top:6px;cursor:pointer"><input type="checkbox" id="s-qyn"> Въпрос с отговор <b>Да / Не</b></label>
+      <label class="f" id="s-qtw" style="margin-top:6px;display:none">При „Да“ премести клиента в<select id="s-qtgt"><option value="">— само събери отговорите —</option></select></label>
+      <div class="row" style="margin-top:6px"><button class="pri sm" data-act="smsg">Изпрати известие</button><span class="mute" style="font-size:12px">Получават го всички записани в часа, които имат включени известия в приложението.</span></div></details>` : ''}<div id="s-qlist"></div>
   </div>`);
 }
 const sessId = () => $('#sess')?.dataset.sid;
@@ -4123,7 +4143,9 @@ function clientHome(me, t, act) {
   const warn = act.filter(p => p.left <= 2 || p.days <= 7);
   const main = act.slice().sort((a, b) => a.end_date.localeCompare(b.end_date))[0];
   const se = nb?.sessions;
+  setTimeout(cqLoad, 0);
   return `
+  <div id="cq"></div>
   ${payReminder()}
   ${bookReminder(act, t)}
   ${weighCard(t)}
@@ -5255,6 +5277,17 @@ function renderClient() {
     <nav class="c-nav${nav.length > 6 ? ' n7' : ''}">${nav.map(([k, i, l]) => `<button class="${navOn(k) ? 'on' : ''}" data-act="cnav" data-t="${k}">${ic(i, 22)}<span>${l}</span></button>`).join('')}</nav></div>`;
   if (C.tab === 'prog') { if (!pgClientTabs().some(x => x[0] === PG.tab)) PG.tab = hasW ? 'weight' : 'chal'; pgBoot(false, me.id, 'pg', me.user_id || null); }
 }
+async function cqLoad() {
+  const el = $('#cq'); if (!el || !S.me || !S.me.row) return;
+  const { data: A } = await sb.from('session_answers').select('question_id,answer,moved,session_questions(id,text,session_id,target_session_id)').eq('client_id', S.me.row.id).is('answer', null);
+  const L = (A || []).filter(a => a.session_questions); if (!L.length) { el.innerHTML = ''; return; }
+  const ids = [...new Set(L.flatMap(a => [a.session_questions.session_id, a.session_questions.target_session_id]).filter(Boolean))];
+  const { data: ss } = await sb.from('sessions').select('id,date,start_time,title,kind').in('id', ids);
+  const S2 = id => (ss || []).find(x => x.id === id), lbl = x => x ? `${['Нд', 'Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб'][parse(x.date).getDay()]} ${fmt(x.date).slice(0, 5)} ${hm(x.start_time)}` : '';
+  const rows = L.filter(a => { const x = S2(a.session_questions.session_id); return x && x.date >= today(); });
+  el.innerHTML = rows.map(a => { const q = a.session_questions, x = S2(q.session_id), tg = S2(q.target_session_id);
+    return `<section class="c-card" style="border:1.5px solid #eb4c51;margin-bottom:12px"><div class="c-k" style="margin-bottom:4px">Въпрос за тренировката · ${lbl(x)}</div><div style="font-size:16px;font-weight:600;margin-bottom:8px">${esc(q.text)}</div>${tg ? `<div class="c-mute" style="margin-bottom:10px">При „Да“ автоматично те местим в ${lbl(tg)}.</div>` : ''}<div style="display:flex;gap:8px"><button class="c-btn solid" style="flex:1" data-act="cqans" data-q="${q.id}" data-a="1">Да</button><button class="c-btn" style="flex:1" data-act="cqans" data-q="${q.id}" data-a="0">Не</button></div></section>`; }).join('');
+}
 async function clientBook(sid) {
   closeSheet(); if (S.previewClient) return toast('Само преглед — записването е изключено.');
   const { error } = await sb.rpc('book_session', { p_session: sid });
@@ -6034,13 +6067,21 @@ document.addEventListener('click', async e => {
       case 'scancel': { const { data: s } = await sb.from('sessions').select('cancelled').eq('id', sessId()).single(); await sb.from('sessions').update({ cancelled: !s.cancelled }).eq('id', sessId()); await refreshAfter(sessId()); break; }
       case 'sdel': await delSession(sessId()); break;
       case 'smsg': { const t = ($('#s-msg').value || '').trim(); if (!t) { toast('Напиши съобщението.'); break; }
-        const sid = sessId(), { data: s0 } = await sb.from('sessions').select('date,start_time,title,kind,location').eq('id', sid).single();
-        const title = `NLT · ${s0 ? `${(s0.title || KIND[s0.kind])} ${fmt(s0.date).slice(0, 5)} ${hm(s0.start_time)}` : 'съобщение'}`;
-        if (!confirm(`Да изпратя известие до записаните в часа?\n\n${title}\n${t}`)) break;
-        const { data, error } = await sb.functions.invoke('push', { body: { action: 'session_msg', session: sid, title, text: t } });
-        if (error || !data || data.error) { toast('Съобщението не се изпрати'); break; }
-        logEvent('change', `Съобщение до часа ${s0 ? fmt(s0.date) + ' ' + hm(s0.start_time) : ''} (${data.sent}/${data.clients} с известия): ${t}`, s0 && s0.location);
-        toast(data.sent ? `Изпратено до ${data.sent} от ${data.clients} клиенти ✓` + (data.sent < data.clients ? ' (останалите нямат включени известия)' : '') : 'Никой от записаните няма включени известия'); $('#s-msg').value = ''; break; }
+        const sid = sessId(), yn = $('#s-qyn')?.checked, tgt = yn ? ($('#s-qtgt')?.value || null) : null;
+        const { data: s0 } = await sb.from('sessions').select('id,date,start_time,title,kind,location,bookings(client_id,status)').eq('id', sid).single();
+        const head = s0 ? `${(s0.title || KIND[s0.kind])} ${fmt(s0.date).slice(0, 5)} ${hm(s0.start_time)}` : '';
+        const title = `NLT · ${yn ? 'въпрос за' : ''} ${head}`.replace(/\s+/g, ' ');
+        const tgtTxt = tgt ? $('#s-qtgt').selectedOptions[0].textContent.split(' · ')[0] : '';
+        const body = yn ? `${t}\nОтговори с Да или Не в приложението.${tgt ? ` При „Да“ те местим автоматично в ${tgtTxt}.` : ''}` : t;
+        if (!confirm(`Да изпратя ${yn ? 'въпрос' : 'известие'} до записаните в часа?\n\n${title}\n${body}`)) break;
+        if (yn) { const cl = [...new Set((s0.bookings || []).filter(b => b.status !== 'cancelled' && !pausedC(b.client_id)).map(b => b.client_id))];
+          const q = await sb.from('session_questions').insert({ session_id: sid, text: t, target_session_id: tgt, created_by: S.me.row.id }).select('id').single(); if (q.error) { fail(q.error, 'Въпросът не се записа'); break; }
+          const r = await sb.from('session_answers').insert(cl.map(c => ({ question_id: q.data.id, client_id: c }))); if (r.error) { fail(r.error, 'Въпросът не се записа'); break; } }
+        const { data, error } = await sb.functions.invoke('push', { body: { action: 'session_msg', session: sid, title, text: body } });
+        if (error || !data || data.error) toast(yn ? 'Въпросът е записан, но известието не се изпрати — клиентите ще го видят в приложението' : 'Съобщението не се изпрати');
+        else toast(data.sent ? `Изпратено до ${data.sent} от ${data.clients} клиенти ✓` + (data.sent < data.clients ? (yn ? ' · останалите ще видят въпроса като отворят приложението' : ' (останалите нямат включени известия)') : '') : (yn ? 'Никой няма включени известия — ще видят въпроса като отворят приложението' : 'Никой от записаните няма включени известия'));
+        logEvent('change', `${yn ? 'Въпрос' : 'Съобщение'} до часа ${head}: ${t}`, s0 && s0.location);
+        $('#s-msg').value = ''; if (s0) sqLoad(s0); break; }
       case 'bst': await setBookingStatus(el.closest('.bk').dataset.bid, el.dataset.st); break;
       case 'brm': { const bid = el.closest('.bk').dataset.bid; const bb = (await sb.from('bookings').select('client_id,sessions(id,date,start_time,location,kind,series_id)').eq('id', bid).single()).data; if (!bb) break;
         const fs = await followingSessions(bb.sessions); const sids = fs.map(x => x.id).filter(x => x !== bb.sessions.id);
@@ -6215,6 +6256,10 @@ document.addEventListener('click', async e => {
       case 'gsub': gcalSub(); break;
       case 'gcopy': { const u = el.dataset.u; try { await navigator.clipboard.writeText(u); toast('Линкът е копиран'); } catch (e) { prompt('Копирай линка:', u); } break; }
       case 'cbook': await clientBook(el.dataset.id); break;
+      case 'cqans': { if (S.previewClient) { toast('Само преглед.'); break; } el.disabled = true; const { data, error } = await sb.rpc('answer_session_question', { p_question: el.dataset.q, p_answer: el.dataset.a === '1' });
+        if (error) { el.disabled = false; fail(error, 'Отговорът не се записа'); break; }
+        toast(el.dataset.a === '1' ? (data && data.moved ? 'Благодарим! Преместихме часа ти ✓' : data && data.why ? 'Благодарим! Отговорът е записан — треньорът ще се свърже с теб' : 'Благодарим! Отговорът е записан ✓') : 'Благодарим! Отговорът е записан ✓');
+        if (data && data.moved) clientApp(); else cqLoad(); break; }
       case 'storydone': logEvent('change', `${STORY.tag}${S.me.row.name} качи 5 сторита от работа с клиенти`); toast('Супер, отбелязано!'); $('#nudge').innerHTML = ''; break;
       case 'ccancel': clientCancelDialog(el.dataset.bid, el.dataset.sid); break;
       case 'wcgo': C.tab = 'prog'; PG.tab = 'chal'; renderClient(); window.scrollTo(0, 0); break;
