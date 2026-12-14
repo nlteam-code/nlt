@@ -1934,7 +1934,8 @@ async function sqLoad(s) {
   const sel = $('#s-qtgt');
   if (sel) { const from = ymd(addDays(parse(s.date), -7)), to = ymd(addDays(parse(s.date), 14));
     const { data: ss } = await sb.from('sessions').select('id,date,start_time,title,kind,capacity,trainer_id,bookings(status)').eq('location', s.location).eq('kind', s.kind).eq('cancelled', false).gte('date', from < today() ? today() : from).lte('date', to).neq('id', s.id).order('date').order('start_time').limit(300);
-    sel.innerHTML = '<option value="">— само събери отговорите —</option>' + (ss || []).map(x => { const n = x.bookings.filter(b => b.status !== 'cancelled').length, d = parse(x.date); return `<option value="${x.id}">${['Нд', 'Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб'][d.getDay()]} ${fmt(x.date).slice(0, 5)} ${hm(x.start_time)} · ${esc(x.title || KIND[x.kind])} · ${esc(((S.staff.find(t => t.id === x.trainer_id) || {}).name || '').split(' ')[0])}${x.capacity ? ` (${n}/${x.capacity})` : ''}</option>`; }).join(''); }
+    sel.innerHTML = '<option value="">— само събери отговорите —</option><option value="__new">➕ Нов час (избери дата и час)…</option>' + (ss || []).map(x => { const n = x.bookings.filter(b => b.status !== 'cancelled').length, d = parse(x.date); return `<option value="${x.id}">${['Нд', 'Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб'][d.getDay()]} ${fmt(x.date).slice(0, 5)} ${hm(x.start_time)} · ${esc(x.title || KIND[x.kind])} · ${esc(((S.staff.find(t => t.id === x.trainer_id) || {}).name || '').split(' ')[0])}${x.capacity ? ` (${n}/${x.capacity})` : ''}</option>`; }).join(''); }
+  if (sel) sel.onchange = () => { const nw = sel.value === '__new'; $('#s-qnw').style.display = nw ? '' : 'none'; if (nw && !$('#s-qnd').value) { $('#s-qnd').value = ymd(addDays(parse(s.date), 1)); $('#s-qnt').value = hm(s.start_time); } };
   const { data: qs } = await sb.from('session_questions').select('id,text,target_session_id,created_at,session_answers(client_id,answer,answered_at,moved)').eq('session_id', s.id).order('created_at', { ascending: false });
   if (!qs || !qs.length) { box.innerHTML = ''; return; }
   const tids = [...new Set(qs.map(q => q.target_session_id).filter(Boolean))];
@@ -1983,6 +1984,7 @@ async function openSession(id) {
     ${act.length ? `<details style="margin-top:12px" id="s-msgbox"><summary style="cursor:pointer;font-weight:600">✉ Съобщение / въпрос до записаните (${act.length})</summary><textarea id="s-msg" rows="3" maxlength="500" placeholder="Напр. Може ли утре да дойдете в 7:30 вместо в 6:30?" style="width:100%;margin-top:8px"></textarea>
       <label class="row" style="gap:6px;margin-top:6px;cursor:pointer"><input type="checkbox" id="s-qyn"> Въпрос с отговор <b>Да / Не</b></label>
       <label class="f" id="s-qtw" style="margin-top:6px;display:none">При „Да“ премести клиента в<select id="s-qtgt"><option value="">— само събери отговорите —</option></select></label>
+      <div class="grid2" id="s-qnw" style="display:none;margin-top:6px"><label class="f">Дата на новия час<input type="date" id="s-qnd"></label><label class="f">Начало<input type="time" step="1800" id="s-qnt"></label></div>
       <div class="row" style="margin-top:6px"><button class="pri sm" data-act="smsg">Изпрати известие</button><span class="mute" style="font-size:12px">Получават го всички записани в часа, които имат включени известия в приложението.</span></div></details>` : ''}<div id="s-qlist"></div>
   </div>`);
 }
@@ -6067,11 +6069,18 @@ document.addEventListener('click', async e => {
       case 'scancel': { const { data: s } = await sb.from('sessions').select('cancelled').eq('id', sessId()).single(); await sb.from('sessions').update({ cancelled: !s.cancelled }).eq('id', sessId()); await refreshAfter(sessId()); break; }
       case 'sdel': await delSession(sessId()); break;
       case 'smsg': { const t = ($('#s-msg').value || '').trim(); if (!t) { toast('Напиши съобщението.'); break; }
-        const sid = sessId(), yn = $('#s-qyn')?.checked, tgt = yn ? ($('#s-qtgt')?.value || null) : null;
-        const { data: s0 } = await sb.from('sessions').select('id,date,start_time,title,kind,location,bookings(client_id,status)').eq('id', sid).single();
+        const sid = sessId(), yn = $('#s-qyn')?.checked; let tgt = yn ? ($('#s-qtgt')?.value || null) : null;
+        const { data: s0 } = await sb.from('sessions').select('id,date,start_time,duration_min,title,kind,location,trainer_id,capacity,category,green,bookings(client_id,status)').eq('id', sid).single();
+        let tgtTxt = tgt && tgt !== '__new' ? $('#s-qtgt').selectedOptions[0].textContent.split(' · ')[0] : '';
+        if (tgt === '__new') { const nd = $('#s-qnd').value, nt = $('#s-qnt').value; if (!nd || !nt) { toast('Избери дата и час за новия час.'); break; }
+          const { data: ex } = await sb.from('sessions').select('id').eq('date', nd).eq('start_time', nt.length === 5 ? nt + ':00' : nt).eq('location', s0.location).eq('kind', s0.kind).eq('cancelled', false).limit(1);
+          if (ex && ex.length) tgt = ex[0].id;
+          else { if (!confirm(`Няма такъв час. Да създам нов час ${fmt(nd)} ${nt} (${s0.title || KIND[s0.kind]}, ${s0.location})?`)) break;
+            const nr = await sb.from('sessions').insert({ kind: s0.kind, title: s0.title, location: s0.location, trainer_id: s0.trainer_id, capacity: s0.capacity, duration_min: s0.duration_min, category: s0.category, green: s0.green, date: nd, start_time: nt }).select('id').single();
+            if (nr.error) { fail(nr.error, 'Новият час не се създаде'); break; } tgt = nr.data.id; logEvent('new', `Нов час ${fmt(nd)} ${nt} · ${s0.title || KIND[s0.kind]}`, s0.location); }
+          tgtTxt = `${['Нд', 'Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб'][parse(nd).getDay()]} ${fmt(nd).slice(0, 5)} ${nt}`; }
         const head = s0 ? `${(s0.title || KIND[s0.kind])} ${fmt(s0.date).slice(0, 5)} ${hm(s0.start_time)}` : '';
         const title = `NLT · ${yn ? 'въпрос за' : ''} ${head}`.replace(/\s+/g, ' ');
-        const tgtTxt = tgt ? $('#s-qtgt').selectedOptions[0].textContent.split(' · ')[0] : '';
         const body = yn ? `${t}\nОтговори с Да или Не в приложението.${tgt ? ` При „Да“ те местим автоматично в ${tgtTxt}.` : ''}` : t;
         if (!confirm(`Да изпратя ${yn ? 'въпрос' : 'известие'} до записаните в часа?\n\n${title}\n${body}`)) break;
         if (yn) { const cl = [...new Set((s0.bookings || []).filter(b => b.status !== 'cancelled' && !pausedC(b.client_id)).map(b => b.client_id))];
