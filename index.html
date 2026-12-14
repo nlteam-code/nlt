@@ -81,6 +81,7 @@ label.f input,label.f select{color:var(--ink)}
 .vx-k b{display:block;font-size:18px;line-height:1.2}
 .vx-k span{font-size:12px;color:var(--mute)}
 .vw{margin-bottom:10px}
+.fe.fe-ask{background:rgba(242,179,91,.12);border-left:3px solid #f2b35b;border-radius:8px;padding-left:6px}.chip.ask{background:rgba(242,179,91,.2);color:#c98a1c;font-weight:700}
 .vx-cols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px;align-items:start}
 .vx-sc{max-height:620px;overflow:auto;padding-right:4px}
 .vx-cols .vw-r{flex-wrap:wrap;row-gap:4px}.vx-cols .vw-n{min-width:120px}.vx-cols .vw-x{margin-left:auto}
@@ -1942,7 +1943,7 @@ async function sqLoad(s) {
   const { data: ts } = tids.length ? await sb.from('sessions').select('id,date,start_time').in('id', tids) : { data: [] };
   const tl = id => { const x = (ts || []).find(y => y.id === id); return x ? `${fmt(x.date).slice(0, 5)} ${hm(x.start_time)}` : ''; };
   box.innerHTML = qs.map(q => { const A = q.session_answers || [], y = A.filter(a => a.answer === true).length, n = A.filter(a => a.answer === false).length, w = A.filter(a => a.answer == null).length;
-    return `<div class="card" style="margin-top:10px;padding:10px 12px"><div style="font-weight:600">❓ ${esc(q.text)}</div><div class="mute" style="font-size:12px;margin:2px 0 6px">${fmt(String(q.created_at).slice(0, 10))}${q.target_session_id ? ` · при „Да“ → ${tl(q.target_session_id)}` : ''} · Да ${y} · Не ${n} · чакат ${w}</div>
+    return `<div class="card" style="margin-top:10px;padding:10px 12px"><div style="font-weight:600">⭐ ${esc(q.text)}</div><div class="mute" style="font-size:12px;margin:2px 0 6px">${fmt(String(q.created_at).slice(0, 10))}${q.target_session_id ? ` · при „Да“ → ${tl(q.target_session_id)}` : ''} · Да ${y} · Не ${n} · чакат ${w}</div>
       ${A.slice().sort((a, b) => cname(a.client_id).localeCompare(cname(b.client_id), 'bg')).map(a => `<div class="row" style="gap:8px;padding:3px 0;font-size:14px"><span style="flex:1">${esc(cname(a.client_id))}</span>${a.answer === true ? `<span class="chip ok">Да${a.moved ? ' · преместен' : ''}</span>` : a.answer === false ? '<span class="chip bad">Не</span>' : '<span class="chip">чака</span>'}</div>`).join('')}</div>`; }).join('');
 }
 async function openSession(id) {
@@ -2670,7 +2671,9 @@ function logEvent(type, text, loc) { sb.from('activity').insert({ type, text, lo
 /* имената на записаните клиенти в час(ове) — за дневника */
 async function sesWho(ids) { ids = [].concat(ids).filter(Boolean).slice(0, 100); if (!ids.length) return ''; const { data } = await sb.from('bookings').select('client_id,status').in('session_id', ids).neq('status', 'cancelled'); const n = [...new Set((data || []).map(b => cname(b.client_id)).filter(x => x !== '—'))]; return n.length ? ` · клиент: ${n.join(', ')}` : ' · без записани клиенти'; }
 const actorName = uid => uid ? (((S.staff || []).find(t => t.user_id === uid) || (S.clients || []).find(c => c.user_id === uid) || {}).name || '') : '';
-const feRow = (e, FEEDS) => { const t = new Date(e.at), who = actorName(e.actor); return `<div class="fe" data-aid="${e.id}"${e.location ? ` data-loc="${esc(e.location)}"` : ''}><span class="ft">${pad(t.getHours())}:${pad(t.getMinutes())}</span><span class="chip">${FEEDS[e.type] || ''}</span><span><span class="ftx">${esc(e.text)}</span>${who ? ` <span class="mute">— ${esc(who.split(' ')[0])}</span>` : ''}</span></div>`; };
+/* въпроси Да/Не за преместване на час и отговорите им — отличават се със звездичка */
+const isAsk = e => /^(Въпрос до часа|Отговор „)/.test((e && e.text) || ''), etype = e => isAsk(e) ? 'ask' : e.type;
+const feRow = (e, FEEDS) => { const t = new Date(e.at), who = actorName(e.actor); return `<div class="fe${isAsk(e) ? ' fe-ask' : ''}" data-aid="${e.id}"${e.location ? ` data-loc="${esc(e.location)}"` : ''}><span class="ft">${pad(t.getHours())}:${pad(t.getMinutes())}</span><span class="chip${isAsk(e) ? ' ask' : ''}">${isAsk(e) ? '⭐ ' + (/^Въпрос/.test(e.text) ? 'Въпрос' : 'Отговор') : FEEDS[e.type] || ''}</span><span><span class="ftx">${esc(e.text)}</span>${who ? ` <span class="mute">— ${esc(who.split(' ')[0])}</span>` : ''}</span></div>`; };
 /* стари записи „Преместен час“ без имена: търсим кой е в часа на новото място */
 async function enrichMoves() {
   const els = [...document.querySelectorAll('.fe .ftx')].filter(x => /^Преместен час: \d\d\.\d\d \d\d:\d\d → \d\d\.\d\d \d\d:\d\d/.test(x.textContent) && !/клиент/.test(x.textContent));
@@ -2883,11 +2886,11 @@ async function loadCancelCard() {
 function actLocs(r) { const a = r && r.act_locations; return (Array.isArray(a) && a.length ? a : (r && r.locations) || []); }
 function actCardHtml(acts) {
   const FEEDS = { cancel: 'Отказан', change: 'Сменен', move: 'Смяна', attended: 'Проведен', new: 'Записан', removed: 'Изтрит', activated: 'Нов профил' }, dd = parse(D.day);
-  const cnt = t => acts.filter(e => e.type === t).length, shown = acts.filter(e => D.filter === 'all' || e.type === D.filter);
+  const cnt = t => acts.filter(e => etype(e) === t).length, shown = acts.filter(e => D.filter === 'all' || etype(e) === D.filter);
   const chip = (v, l, extra = '') => `<button class="sm ${D.filter === v ? 'on' : ''}" data-act="afilter" data-v="${v}">${l}${extra}</button>`;
   return `<div class="card" style="margin-bottom:12px"><h2>Дневна активност <span class="mute" style="font-weight:400">· ${esc(actLocs(S.me.row).join(', '))}</span></h2>
     <div class="row" style="margin-bottom:8px"><button class="sm" data-act="aday" data-d="-1">‹</button><b>${dd.toLocaleDateString('bg-BG', { weekday: 'long', day: 'numeric', month: 'long' })}</b><button class="sm" data-act="aday" data-d="1">›</button><button class="sm" data-act="aday" data-d="0">Днес</button></div>
-    <div class="chips">${chip('all', 'Всички', S.owner ? ` ${acts.length}` : '')}${chip('move', 'Смени на час', ` ${cnt('move')}`)}${chip('cancel', 'Отказани', S.owner ? ` ${cnt('cancel')}` : '')}${chip('change', 'Сменени', S.owner ? ` ${cnt('change')}` : '')}${chip('attended', 'Проведени', S.owner ? ` ${cnt('attended')}` : '')}${chip('new', 'Записани', S.owner ? ` ${cnt('new')}` : '')}${chip('activated', 'Нови профили', ` ${cnt('activated')}`)}</div>
+    <div class="chips">${chip('all', 'Всички', S.owner ? ` ${acts.length}` : '')}${chip('move', 'Смени на час', ` ${cnt('move')}`)}${cnt('ask') ? chip('ask', '⭐ Въпроси за преместване', ` ${cnt('ask')}`) : ''}${chip('cancel', 'Отказани', S.owner ? ` ${cnt('cancel')}` : '')}${chip('change', 'Сменени', S.owner ? ` ${cnt('change')}` : '')}${chip('attended', 'Проведени', S.owner ? ` ${cnt('attended')}` : '')}${chip('new', 'Записани', S.owner ? ` ${cnt('new')}` : '')}${chip('activated', 'Нови профили', ` ${cnt('activated')}`)}</div>
     <div style="max-height:340px;overflow:auto">${shown.map(e => feRow(e, FEEDS)).join('') || '<div class="mute">Няма събития за този ден.</div>'}</div></div>`;
 }
 async function nextClients() {
@@ -3193,9 +3196,9 @@ async function dashView() {
   // дневна активност
   const FEEDS = { cancel: 'Отказан', change: 'Сменен', move: 'Смяна', paid: 'Платен', attended: 'Проведен', new: 'Записан', removed: 'Изтрит', activated: 'Нов профил' };
   D.aloc = D.aloc || store.get('nlt-view', 'all');
-  const acts = (act.data || []).filter(e => D.aloc === 'all' || e.location === D.aloc), cnt = t => acts.filter(e => e.type === t).length;
+  const acts = (act.data || []).filter(e => D.aloc === 'all' || e.location === D.aloc), cnt = t => acts.filter(e => etype(e) === t).length;
   const alocBtns = `<div class="seg" style="margin-bottom:8px;flex-wrap:wrap">${['all', ...LOCS].map(l => { const who = l === 'all' ? '' : S.staff.filter(t => t.active !== false && t.role !== 'admin' && actLocs(t).includes(l)).map(t => t.name.split(' ')[0]).join(', '); return `<button class="${D.aloc === l ? 'on' : ''}" data-act="aloc" data-v="${esc(l)}">${l === 'all' ? 'Всички' : esc(l)}${who ? ` <span class="mute" style="font-weight:400">· ${esc(who)}</span>` : ''}</button>`; }).join('')}</div>`;
-  const shownActs = acts.filter(e => D.filter === 'all' || e.type === D.filter);
+  const shownActs = acts.filter(e => D.filter === 'all' || etype(e) === D.filter);
   const dd = parse(D.day);
   // КПД
   const trows = tr.data.map(r => ({ ...r, t: S.staff.find(x => x.id === r.trainer_id) })).filter(r => r.t).sort((a, z) => a.t.name.localeCompare(z.t.name, 'bg'));
@@ -3214,7 +3217,7 @@ async function dashView() {
     <div class="card"><h2>Дневна активност</h2>
         ${alocBtns}
         <div class="row" style="margin-bottom:8px"><button class="sm" data-act="aday" data-d="-1">‹</button><b>${dd.toLocaleDateString('bg-BG', { weekday: 'long', day: 'numeric', month: 'long' })}</b><button class="sm" data-act="aday" data-d="1">›</button><button class="sm" data-act="aday" data-d="0">Днес</button></div>
-        <div class="chips">${chip('afilter', 'leads', `${ldN ? '🔴 ' : ''}Запитвания`, D.filter, ` ${ldN}`)}${chip('afilter', 'paid', 'Платени', D.filter, ` ${cnt('paid')}`)}${chip('afilter', 'move', 'Смени на час', D.filter, ` ${cnt('move')}`)}${chip('afilter', 'all', 'Всички', D.filter, ` ${acts.length}`)}${chip('afilter', 'cancel', 'Отказани', D.filter, ` ${cnt('cancel')}`)}${chip('afilter', 'change', 'Сменени', D.filter, ` ${cnt('change')}`)}${chip('afilter', 'activated', 'Нови профили', D.filter, ` ${cnt('activated')}`)}</div>
+        <div class="chips">${chip('afilter', 'leads', `${ldN ? '🔴 ' : ''}Запитвания`, D.filter, ` ${ldN}`)}${chip('afilter', 'paid', 'Платени', D.filter, ` ${cnt('paid')}`)}${chip('afilter', 'move', 'Смени на час', D.filter, ` ${cnt('move')}`)}${cnt('ask') ? chip('afilter', 'ask', '⭐ Въпроси за преместване', D.filter, ` ${cnt('ask')}`) : ''}${chip('afilter', 'all', 'Всички', D.filter, ` ${acts.length}`)}${chip('afilter', 'cancel', 'Отказани', D.filter, ` ${cnt('cancel')}`)}${chip('afilter', 'change', 'Сменени', D.filter, ` ${cnt('change')}`)}${chip('afilter', 'activated', 'Нови профили', D.filter, ` ${cnt('activated')}`)}</div>
         <div id="actlist" style="max-height:380px;overflow:auto">${D.filter === 'leads' ? '<div class="mute">Зареждане…</div>' : (shownActs.map(e => feRow(e, FEEDS)).join('') || '<div class="mute">Няма събития за този ден.</div>')}</div></div>
     <div style="display:flex;flex-direction:column;gap:12px;min-width:0"><div class="card" id="sfcard">${subsFlowCard()}</div><div id="ttcard"></div></div></div>`;
   if (D.filter === 'leads') actLeads();
