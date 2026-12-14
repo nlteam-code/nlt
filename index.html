@@ -1963,6 +1963,7 @@ async function openSession(id) {
     <h3>Записани (${act.length}${s.capacity && s.kind !== 'solo' ? ' от ' + s.capacity : ''})</h3>
     <div id="bks">${rows || '<div class="mute">Няма записани.</div>'}</div>${paused.length ? `<div class="mute" style="font-size:12px;margin-top:6px" title="Абонаментът им е замразен – не се показват в графика, докато не се размразят">⏸ В пауза (скрити): ${paused.map(b => esc(cname(b.client_id))).join(', ')}</div>` : ''}
     <div style="margin-top:10px"><input id="add-q" placeholder="+ Добави клиент (търси по име)…" style="width:100%" autocomplete="off"><div id="add-res" class="res hide"></div></div>
+    ${act.length ? `<details style="margin-top:12px"><summary style="cursor:pointer;font-weight:600">✉ Съобщение до записаните (${act.length})</summary><textarea id="s-msg" rows="3" maxlength="500" placeholder="Напр. Днес започваме 10 минути по-късно." style="width:100%;margin-top:8px"></textarea><div class="row" style="margin-top:6px"><button class="pri sm" data-act="smsg">Изпрати известие</button><span class="mute" style="font-size:12px">Получават го всички записани в часа, които имат включени известия в приложението.</span></div></details>` : ''}
   </div>`);
 }
 const sessId = () => $('#sess')?.dataset.sid;
@@ -6032,6 +6033,14 @@ document.addEventListener('click', async e => {
       case 'mv': await moveSession(+el.dataset.dm); break;
       case 'scancel': { const { data: s } = await sb.from('sessions').select('cancelled').eq('id', sessId()).single(); await sb.from('sessions').update({ cancelled: !s.cancelled }).eq('id', sessId()); await refreshAfter(sessId()); break; }
       case 'sdel': await delSession(sessId()); break;
+      case 'smsg': { const t = ($('#s-msg').value || '').trim(); if (!t) { toast('Напиши съобщението.'); break; }
+        const sid = sessId(), { data: s0 } = await sb.from('sessions').select('date,start_time,title,kind,location').eq('id', sid).single();
+        const title = `NLT · ${s0 ? `${(s0.title || KIND[s0.kind])} ${fmt(s0.date).slice(0, 5)} ${hm(s0.start_time)}` : 'съобщение'}`;
+        if (!confirm(`Да изпратя известие до записаните в часа?\n\n${title}\n${t}`)) break;
+        const { data, error } = await sb.functions.invoke('push', { body: { action: 'session_msg', session: sid, title, text: t } });
+        if (error || !data || data.error) { toast('Съобщението не се изпрати'); break; }
+        logEvent('change', `Съобщение до часа ${s0 ? fmt(s0.date) + ' ' + hm(s0.start_time) : ''} (${data.sent}/${data.clients} с известия): ${t}`, s0 && s0.location);
+        toast(data.sent ? `Изпратено до ${data.sent} от ${data.clients} клиенти ✓` + (data.sent < data.clients ? ' (останалите нямат включени известия)' : '') : 'Никой от записаните няма включени известия'); $('#s-msg').value = ''; break; }
       case 'bst': await setBookingStatus(el.closest('.bk').dataset.bid, el.dataset.st); break;
       case 'brm': { const bid = el.closest('.bk').dataset.bid; const bb = (await sb.from('bookings').select('client_id,sessions(id,date,start_time,location,kind,series_id)').eq('id', bid).single()).data; if (!bb) break;
         const fs = await followingSessions(bb.sessions); const sids = fs.map(x => x.id).filter(x => x !== bb.sessions.id);
