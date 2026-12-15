@@ -4072,18 +4072,18 @@ async function reviewMark(field) {
 /* ── push известия (клиенти) ── */
 const PUSH_OK = () => 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
 /* iPhone приложението NLTEAM: известия през Apple (APNs) — уеб известията не работят вътре в приложението */
-const NPUSH = () => { try { return !!(window.Capacitor && window.Capacitor.getPlatform && window.Capacitor.getPlatform() === 'ios' && window.Capacitor.Plugins && window.Capacitor.Plugins.PushNotifications); } catch (e) { return false; } };
+const NPUSH = () => { try { return !!(window.Capacitor && window.Capacitor.getPlatform && ['ios', 'android'].includes(window.Capacitor.getPlatform()) && window.Capacitor.Plugins && window.Capacitor.Plugins.PushNotifications); } catch (e) { return false; } };
 async function nativePushToken() {
   const P = window.Capacitor.Plugins.PushNotifications;
   let st = await P.checkPermissions(); if (st.receive === 'prompt' || st.receive === 'prompt-with-rationale') st = await P.requestPermissions();
-  if (st.receive !== 'granted') throw new Error('отказани от телефона (Настройки → NLTEAM → Известия)');
+  if (st.receive !== 'granted') throw new Error('отказани от телефона (Настройки → приложението → Известия)');
   return await new Promise((res, rej) => { let done = false; const h1 = P.addListener('registration', t => { if (!done) { done = true; res(t.value); } }), h2 = P.addListener('registrationError', e => { if (!done) { done = true; rej(new Error(e && e.error || 'регистрацията не успя')); } }); P.register(); setTimeout(() => { if (!done) { done = true; rej(new Error('няма отговор от Apple')); } }, 20000); });
 }
 async function nativePushOn(asStaff) {
   try {
-    const tok = await nativePushToken(), ep = 'apns:' + tok;
+    const tok = await nativePushToken(), ep = (window.Capacitor.getPlatform() === 'android' ? 'fcm:' : 'apns:') + tok;
     await sb.from('push_subs').delete().eq('endpoint', ep);
-    const row = { endpoint: ep, p256dh: 'apns', auth: 'apns', ua: navigator.userAgent.slice(0, 200) }; row[asStaff ? 'staff_id' : 'client_id'] = S.me.row.id;
+    const row = { endpoint: ep, p256dh: ep.slice(0, 4), auth: ep.slice(0, 4), ua: navigator.userAgent.slice(0, 200) }; row[asStaff ? 'staff_id' : 'client_id'] = S.me.row.id;
     const r = await sb.from('push_subs').insert(row); if (r.error && !/duplicate/i.test(r.error.message)) return fail(r.error, 'Известията не се записаха');
     try { localStorage.setItem('nlt-apns', ep); } catch (e) { }
     toast('Известията са включени ✓'); if (asStaff) spLoad(); else { C.pushOn = true; clientApp(); }
