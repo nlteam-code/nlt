@@ -1796,8 +1796,7 @@ async function weekView() {
   const a = ymd(S.week), b = ymd(addDays(S.week, (S.massage ? 7 : sp) - 1));
   const main = $('#main');
   if (S.massage) { main.innerHTML = weekBar(a, b) + `<div id="mbox" class="mute">Зареждане…</div>`; return massageView(); }
-  setTimeout(() => annLoad('#ann', true), 0);
-  main.innerHTML = `<div id="ann"></div><div class="row" style="margin-bottom:10px">
+  main.innerHTML = `<div class="row" style="margin-bottom:10px">
     <button data-act="wk" data-d="-7">←</button><button data-act="wk" data-d="0">Днес</button><button data-act="wk" data-d="7">→</button>
     <b id="wlabel">${fmt(a)} – ${fmt(b)}</b>
     <span class="seg" title="Колко дни да се виждат">${[3, 5, 7].map(n => `<button class="${sp === n ? 'on' : ''}" data-act="span" data-n="${n}">${n} дни</button>`).join('')}</span>
@@ -4202,9 +4201,8 @@ function clientHome(me, t, act) {
   const warn = act.filter(p => p.left <= 2 || p.days <= 7);
   const main = act.slice().sort((a, b) => a.end_date.localeCompare(b.end_date))[0];
   const se = nb?.sessions;
-  setTimeout(cqLoad, 0); setTimeout(() => annLoad('#ann', false), 0);
+  setTimeout(cqLoad, 0);
   return `
-  <div id="ann"></div>
   <div id="cq"></div>
   ${payReminder()}
   ${bookReminder(act, t)}
@@ -5337,16 +5335,6 @@ function renderClient() {
     <nav class="c-nav${nav.length > 6 ? ' n7' : ''}">${nav.map(([k, i, l]) => `<button class="${navOn(k) ? 'on' : ''}" data-act="cnav" data-t="${k}">${ic(i, 22)}<span>${l}</span></button>`).join('')}</nav></div>`;
   if (C.tab === 'prog') { if (!pgClientTabs().some(x => x[0] === PG.tab)) PG.tab = hasW ? 'weight' : 'chal'; pgBoot(false, me.id, 'pg', me.user_id || null); }
 }
-/* общи съобщения от залата (таблица announcements): карта до датата "until", може да се скрие */
-async function annLoad(sel, staff) {
-  const el = $(sel); if (!el) return;
-  const { data } = await sb.from('announcements').select('id,title,body,audience,until').gte('until', today()).order('created_at', { ascending: false }).limit(5);
-  let hid = []; try { hid = JSON.parse(localStorage.getItem('nlt-ann-x') || '[]'); } catch (e) {}
-  const L = (data || []).filter(a => !hid.includes(a.id) && (a.audience === 'all' || a.audience === (staff ? 'staff' : 'clients')));
-  el.innerHTML = L.map(a => staff
-    ? `<div style="border:1.5px solid #eb4c51;border-radius:10px;padding:10px 12px;margin-bottom:10px;position:relative"><button class="sm" data-act="annx" data-id="${a.id}" style="position:absolute;top:6px;right:6px" title="Скрий">✕</button><b>📢 ${esc(a.title)}</b><div style="white-space:pre-line;margin-top:4px">${esc(a.body)}</div></div>`
-    : `<section class="c-card" style="border:1.5px solid #eb4c51;margin-bottom:12px;position:relative"><button class="c-btn" data-act="annx" data-id="${a.id}" style="position:absolute;top:8px;right:8px;padding:2px 10px" title="Скрий">✕</button><div class="c-k" style="margin-bottom:4px">📢 Съобщение от залата</div><div style="font-size:16px;font-weight:600;margin-bottom:6px;padding-right:36px">${esc(a.title)}</div><div style="white-space:pre-line">${esc(a.body)}</div></section>`).join('');
-}
 async function cqLoad() {
   const el = $('#cq'); if (!el || !S.me || !S.me.row) return;
   const { data: A } = await sb.from('session_answers').select('question_id,answer,moved,session_questions(id,text,session_id,target_session_id)').eq('client_id', S.me.row.id).is('answer', null);
@@ -6071,7 +6059,6 @@ document.addEventListener('click', async e => {
         weekView(); break; }
       case 'sess': if (S.waitPick) { const cid3 = S.waitPick; S.waitPick = null; if (await bookClient(el.dataset.id, cid3, true)) toast('Записан'); weekView(); } else openSession(el.dataset.id); break;
       case 'newsess': newSessionDialog(); break;
-      case 'annx': { let h = []; try { h = JSON.parse(localStorage.getItem('nlt-ann-x') || '[]'); } catch (e) {} h.push(el.dataset.id); try { localStorage.setItem('nlt-ann-x', JSON.stringify(h.slice(-50))); } catch (e) {} const box = el.closest('section,div'); if (box) box.remove(); break; }
       case 'nfile': await nutrOpen(el.dataset.p); break;
       case 'nadd': { const cid4 = el.dataset.cid, ttl = $('#n-ttl').value.trim(), body = $('#n-body').value.trim(), f = $('#n-file').files[0];
         if (!body && !f) return toast('Добави текст или файл.');
