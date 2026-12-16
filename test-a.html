@@ -2728,7 +2728,9 @@ async function loadRenew() {
   (P || []).forEach(p => { if (!last[p.client_id] || p.end_date > last[p.client_id].end_date) last[p.client_id] = p; });
   const t = today(), lim = ymd(addDays(new Date(), 31)), from = ymd(addDays(new Date(), -30));
   const ok = c => c && c.status !== 'Inactive' && !c.massage_only && !c.no_charge && (!S.view || (S.view.locations || []).includes(c.location));
-  const cand = Object.values(last).filter(p => p.end_date >= from && p.end_date <= lim && Number(p.price || 0) > 0 && ok(S.clients.find(c => c.id === p.client_id)));
+  let cand = Object.values(last).filter(p => p.end_date >= from && p.end_date <= lim && Number(p.price || 0) > 0 && ok(S.clients.find(c => c.id === p.client_id)));
+  const AR = {}; for (let i = 0; i < cand.length; i += 100) { const { data } = await sb.from('client_packages').select('id,auto_renew').in('id', cand.slice(i, i + 100).map(p => p.id)); (data || []).forEach(x => AR[x.id] = x.auto_renew); }
+  cand = cand.filter(p => AR[p.id] !== false);
   const ids = cand.map(p => p.client_id), NV = {};
   for (let i = 0; i < ids.length; i += 80) { const { data } = await sb.from('bookings').select('client_id,sessions!inner(date,start_time,kind)').in('client_id', ids.slice(i, i + 80)).eq('status', 'booked').gte('sessions.date', t).lte('sessions.date', ymd(addDays(new Date(), 75))).limit(5000);
     (data || []).forEach(b => { if (b.sessions.date <= last[b.client_id].end_date) return; const k = b.sessions.date + ' ' + b.sessions.start_time, o = NV[b.client_id]; if (!o || k < o) NV[b.client_id] = k; }); }
