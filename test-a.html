@@ -3220,10 +3220,10 @@ function clientRewards() {
 /* ── Обобщение ── */
 /* горна лента в Обобщение: едно изречение + 3 числа (като „Athlete OS“ табло) */
 function dHero(cr, pv, due, dueSum) {
-  const pct = (a, b) => b ? Math.round((a - b) / b * 100) : null, sg = v => v == null ? '' : (v > 0 ? '+' : v < 0 ? '−' : '±') + Math.abs(v) + '%';
+  const pct = (a, b) => b ? Math.round((a - b) / b * 1000) / 10 : null, sg = v => v == null ? '' : (v > 0 ? '+' : v < 0 ? '−' : '±') + String(Math.abs(Math.abs(v) >= 10 ? Math.round(v) : v)).replace('.', ',') + '%';
   const dProj = pct(cr.proj, pv.done || pv.proj), dVis = pct(cr.n, pv.n_done || pv.n), ring = cr.proj ? Math.min(100, Math.round(cr.done / cr.proj * 100)) : 0;
   const mon = MSHORT[+firstOf(today()).slice(5, 7) - 1].toLowerCase(), C = 2 * Math.PI * 30;
-  const svg = `<svg width="76" height="76" viewBox="0 0 76 76" aria-hidden="true"><circle cx="38" cy="38" r="30" fill="none" stroke="var(--line)" stroke-width="8"/><circle cx="38" cy="38" r="30" fill="none" stroke="#eb4c51" stroke-width="8" stroke-linecap="round" stroke-dasharray="${(C * ring / 100).toFixed(1)} ${C.toFixed(1)}" transform="rotate(-90 38 38)"/><text x="38" y="43" text-anchor="middle" style="fill:var(--ink);font-size:16px;font-weight:800;font-family:Montserrat,sans-serif">${ring}%</text></svg>`;
+  const svg = `<svg width="76" height="76" viewBox="0 0 76 76" aria-hidden="true" style="width:76px;height:76px;flex:0 0 76px"><circle cx="38" cy="38" r="30" fill="none" stroke="var(--line)" stroke-width="8"/><circle cx="38" cy="38" r="30" fill="none" stroke="#eb4c51" stroke-width="8" stroke-linecap="round" stroke-dasharray="${(C * ring / 100).toFixed(1)} ${C.toFixed(1)}" transform="rotate(-90 38 38)"/><text x="38" y="43" text-anchor="middle" style="fill:var(--ink);font-size:16px;font-weight:800;font-family:Montserrat,sans-serif">${ring}%</text></svg>`;
   const cls = v => v == null ? '' : v >= 0 ? 'up' : 'dn';
   return `<div class="dh-main">${svg}<p>Месецът върви към <b>${eur(cr.proj)}</b>${dProj != null ? ` (${sg(dProj)} спрямо миналия)` : ''}. Изработени са ${ring}% от очакваното. <span class="mute" style="font-weight:500">${due.length} клиенти дължат ${eur(dueSum)}.</span></p></div>
     <div class="dh-t"><span>Изработено · ${mon}</span><b>${eur(cr.done)}</b><em class="${cls(dProj)}">очаквано ${eur(cr.proj)}</em></div>
