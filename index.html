@@ -2185,6 +2185,7 @@ function newSessionDialog(date, time) {
 async function loadPstat() {
   const { data, error } = await sb.from('package_status').select('*').order('end_date', { ascending: false }).range(0, 9999);
   if (error) { fail(error, 'Пакетите не се заредиха (изпълнен ли е 03_popravki.sql?)'); return []; }
+  try { const { data: nr } = await sb.from('client_packages').select('id').eq('auto_renew', false).range(0, 9999); S.noAR = new Set((nr || []).map(x => x.id)); } catch (e) { }
   return data;
 }
 const CST = { active: 'Активни', single: 'Еднократни', check: 'За проверка', inactive: 'Неактивни' };
@@ -2230,6 +2231,8 @@ function curPkg(cid) {
   /* като в PT Minder: последният пакет остава активен, докато има оставащи посещения, дори след крайната дата (до 60 дни след нея) */
   const last = list.filter(p => p.start_date <= t).sort((a, b) => a.start_date < b.start_date ? 1 : -1)[0];
   const lim = new Date(parse(t).getTime() - 60 * 864e5).toISOString().slice(0, 10);
+  /* пакет без автоматично подновяване (напр. клиент, минал на еднократни) не остава активен след крайната си дата */
+  if (last && last.end_date < t && S.noAR && S.noAR.has(last.id)) return null;
   return last && last.used < last.total && last.end_date >= lim ? last : null;
 }
 function pkgChip(p, cid) {
