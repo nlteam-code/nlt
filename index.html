@@ -605,6 +605,9 @@ table.fin td.fxln:hover{color:var(--acc)}
 #plan .pl-tile.add{min-width:110px;align-items:center;justify-content:center;padding:10px;border-style:dashed;background:transparent;font-weight:600;color:var(--mute)}
 #plan .pl-tx{position:absolute;top:6px;right:6px;min-width:24px!important;min-height:24px!important;padding:0 5px!important;font-size:11px;opacity:.6}
 #plan .pl-tsep{flex:0 0 1px;background:var(--line);margin:4px 2px}
+#plan .pl-hero .pl-htiles{margin-top:2px}#plan .pl-hero .pl-tile{background:rgba(255,255,255,.12);border-color:rgba(255,255,255,.2);min-width:120px;padding:7px 26px 7px 10px;color:#fff}#plan .pl-hero .pl-tile b{font-size:15px}#plan .pl-hero .pl-tl{color:rgba(255,255,255,.85);font-size:11px}#plan .pl-hero .pl-tile.add{color:rgba(255,255,255,.8);border-color:rgba(255,255,255,.35);min-width:96px}#plan .pl-hero .pl-tsep{background:rgba(255,255,255,.3)}#plan .pl-hero .pl-num{border-bottom-color:rgba(255,255,255,.4)}#plan .pl-hero .pl-tx{color:#fff;background:transparent;border-color:rgba(255,255,255,.3)}
+#plan .pl-hstats{grid-template-columns:repeat(7,minmax(0,1fr))!important}@media(max-width:1200px){#plan .pl-hstats{grid-template-columns:repeat(4,minmax(0,1fr))!important}}@media(max-width:600px){#plan .pl-hstats{grid-template-columns:repeat(2,minmax(0,1fr))!important}}
+#plan .pl-htiles .pl-tile{flex:1 1 0;min-width:92px;padding:7px 10px}#plan .pl-htiles .pl-tile.add{flex:0 0 38px;min-width:38px;padding:0;font-size:20px}#plan .pl-htiles .pl-tx{opacity:0;top:3px;right:3px}#plan .pl-htiles .pl-tile:hover .pl-tx,#plan .pl-htiles .pl-tile:focus-within .pl-tx{opacity:.8}#plan .pl-htiles .pl-tl{white-space:nowrap}
 #plan .pl-kpi{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-bottom:14px}
 #plan .pl-k{position:relative;overflow:hidden;background:var(--card);border:1px solid var(--line);border-radius:var(--pl-r);padding:14px 16px;display:flex;flex-direction:column;gap:3px;box-shadow:var(--sh)}
 #plan .pl-k:before{content:"";position:absolute;inset:0 0 auto 0;height:4px;background:var(--c)}
@@ -3208,13 +3211,13 @@ function plUpcoming() {
     ${groups.map(([c, rs]) => `<tbody><tr class="pl-eg" style="--c:${c[2]}"><td><i class="pl-dot"></i> ${c[1]} <span class="mute">· ${rs.length}</span></td><td style="text-align:right">${plNum(sum(rs))} €</td><td></td><td></td><td></td></tr>
       ${rs.map(i => `<tr><td class="pl-ut" title="${esc(i.title)}">${esc(i.title)}</td><td style="text-align:right"><b>${+i.target ? plNum(i.target) + ' €' : '—'}</b></td><td style="text-align:right" class="mute">${+i.current ? plNum(i.current) + ' €' : ''}</td>${when(i.due)}</tr>`).join('')}</tbody>`).join('')}
     <tfoot><tr><td>Общо${f ? ' · ' + esc(cat(f)[1]) : ' предстоящи'}${unk ? ` <span class="mute">(+${unk} без сума)</span>` : ''}</td><td style="text-align:right">${plNum(tot)} €</td><td></td><td colspan="2" class="mute">${f ? '' : (tot > PL.met.capital ? 'не достигат ' + plNum(tot - PL.met.capital) + ' €' : 'покрити от капитала')}</td></tr></tfoot></table></div>` : '<div class="mute">Няма предстоящи плащания.</div>'}
-    <button data-pl="view" data-v="fin" style="margin-top:8px">Към таблицата →</button></div>`;
+    </div>`;
 }
 /* ---- изглед ---- */
 function plRender() {
   const m = $('#main'); if (!m) return;
   if (!PL.ok) { m.innerHTML = `<div class="card"><h2>Планер</h2><div class="mute">Планерът не се зареди (${esc(PL.err?.message || '')}).</div></div>`; return; }
-  D.ply = D.ply || 2027; D.plf = D.plf || 'open'; D.plv = D.plv || 'ov';
+  D.ply = D.ply || 2027; D.plf = D.plf || 'open'; D.plv = ({ ov: 'apt', fin: 'apt', goals: 'gt', tasks: 'gt' })[D.plv] || D.plv || 'gt';
   const t = today(), y = D.ply, wkEnd = ymd(addDays(parse(t), 7)), v = D.plv;
   const all = PL.items.filter(i => (i.year || y) === y);
   const goals = all.filter(i => i.kind === 'goal'), tasks = all.filter(i => i.kind === 'task'), notes = all.filter(i => i.kind === 'note');
@@ -3277,13 +3280,19 @@ function plRender() {
       <h2>${heroGoal ? esc(heroGoal.title) : 'Годината ти на една страница'}</h2>
       ${heroGoal ? `<div class="pl-hnum"><b>${plNum(plCur(heroGoal))} €</b><span>от ${plNum(heroGoal.target)} €</span></div>
       <div class="pl-hbar"><i style="width:${hp}%"></i><em style="left:${yearPct}%" title="изминала част от годината"></em></div>
-      ${plExp().length ? (() => { const e = plExpSum(); return `<div class="pl-hstats">
-        <div><span>Имам сега</span><b>${plNum(PL.met.capital)} €</b></div>
+      ${(() => { const e = plExpSum(); return `<div class="pl-hstats">
+        <div><span>Наличен кеш</span><b>${plNum(bt)} €</b><em>банкноти</em></div>
+        <div><span>Общо капитал</span><b>${plNum(PL.met.capital)} €</b><em>кеш + сметки ${plNum(PL.met.capital - bt)} €</em></div>
         <div><span>Апартаментът струва</span><b>${plNum(e.price)} €</b><em>${plNum(e.price - e.priceVat)} € без ДДС</em></div>
         <div><span>Платено</span><b>${plNum(e.paid)} €</b></div>
         <div><span>Остава към Херчеса</span><b>${plNum(e.herLeft)} €</b><em>${plNum(e.herLeft - e.herLeftVat)} € без ДДС · ${plNum(e.herLeftVat)} € ДДС</em></div>
-        <div><span>Такси и данъци</span><b>${plNum(e.feesLeft)} €</b><em>известни досега</em></div>
-        <div class="hi"><span>Не ми достигат</span><b>${plNum(Math.max(0, e.left - PL.met.capital))} €</b><em>остатък + такси − капитал</em></div></div>`; })() : ''}
+        <div><span>Административни такси</span><b>${plNum(e.feesLeft)} €</b><em>банка, нотариус, данък, ДЗИ</em></div>
+        <div class="hi"><span>Не ми достигат</span><b>${plNum(Math.max(0, e.left - PL.met.capital))} €</b><em>остатък + такси − капитал</em></div></div>`; })()}
+      <div class="pl-tiles pl-htiles">
+      ${bills.map(i => `<div class="pl-tile bill"><span class="pl-tl">${ed(i, 'target', plNum(i.target))} € × ${ed(i, 'current', plNum(i.current))} бр.</span><b>${plNum((+i.target || 0) * (+i.current || 0))} €</b><button class="pl-tx" data-pl="del" data-id="${i.id}" aria-label="Изтрий">✕</button></div>`).join('')}
+      <button class="pl-tile add" data-pl="capadd" data-v="bill" title="Добави банкнота" aria-label="Добави банкнота">+</button><span class="pl-tsep" aria-hidden="true"></span>
+      ${acc.map(i => `<div class="pl-tile"><span class="pl-tl"><span contenteditable="true" data-plf="title" data-id="${i.id}">${esc(i.title)}</span></span><b>${ed(i, 'current', plNum(i.current))} €</b><button class="pl-tx" data-pl="del" data-id="${i.id}" aria-label="Изтрий">✕</button></div>`).join('')}
+      <button class="pl-tile add" data-pl="capadd" data-v="acct" title="Добави сметка" aria-label="Добави сметка">+</button></div>
       <div class="pl-hsub">Остават <b>${plNum(Math.max(0, heroGoal.target - plCur(heroGoal)))} €</b> · нужни <b>${(Math.max(0, heroGoal.target - plCur(heroGoal)) / mLeftOf(heroGoal)).toLocaleString('bg-BG', { maximumFractionDigits: 0 })} €/месец</b>${heroGoal.due ? ` до ${plDate(heroGoal.due)}.${heroGoal.due.slice(2, 4)}` : ''}</div>`
       : `<div class="pl-hsub">Добави финансова цел с число и срок — тук ще виждаш колко ти остава и какъв темп ти трябва.</div>`}
     </div>
@@ -3306,7 +3315,7 @@ function plRender() {
     ${D.plk === 'goal' ? `<select id="pl-m" aria-label="Как се следи">${PL_MET.map(x => opt(x[0], x[1])).join('')}</select>` : ''}
     <input id="pl-d" type="date" aria-label="Срок">
     <button class="pri" type="submit">Добави</button></form>`;
-  const nav = `<div class="pl-nav">${[['ov', 'Обзор'], ['fin', 'Финанси'], ['goals', 'Цели'], ['tasks', 'Задачи'], ['notes', 'Идеи']].map(([k, l]) => `<button class="${v === k ? 'on' : ''}" data-pl="view" data-v="${k}">${l}</button>`).join('')}<span class="pl-years">${[2026, 2027, 2028].map(x => `<button class="${x === y ? 'on' : ''}" data-pl="year" data-v="${x}">${x}</button>`).join('')}</span></div>`;
+  const nav = `<div class="pl-nav">${[['gt', 'Цели и задачи'], ['apt', 'Апартамент'], ['notes', 'Идеи']].map(([k, l]) => `<button class="${v === k ? 'on' : ''}" data-pl="view" data-v="${k}">${l}</button>`).join('')}<span class="pl-years">${[2026, 2027, 2028].map(x => `<button class="${x === y ? 'on' : ''}" data-pl="year" data-v="${x}">${x}</button>`).join('')}</span></div>`;
   /* списък задачи с филтри */
   const taskList = (base, showFilters) => {
     let fl = base;
@@ -3317,15 +3326,7 @@ function plRender() {
     return `${showFilters ? `<div class="chips" style="margin:0 0 6px">${[['open', 'Отворени'], ['week', 'Тази седмица'], ['late', 'Закъснели'], ['done', 'Готови'], ['all', 'Всички']].map(([k, l]) => `<button class="${D.plf === k ? 'on' : ''}" data-pl="flt" data-v="${k}">${l}</button>`).join('')}${D.plm ? `<button data-pl="mon" data-v="0">✕ ${PL_M[D.plm - 1]}</button>` : ''}</div>` : ''}${fl.map(taskRow).join('') || '<div class="mute" style="padding:10px 0">Няма задачи тук.</div>'}`;
   };
   let body = '';
-  if (v === 'ov') {
-    body = `${hero}${kpis}
-    ${capStrip}${plUpcoming()}
-    <div class="card"><div class="pl-sh"><h3>Цели</h3><button data-pl="view" data-v="goals">Всички →</button></div>
-      ${goals.length ? `<div class="pl-rings">${goals.slice(0, 8).map(g => { const a = PL_A[g.area] || ['', '', '#8a94a3']; return `<div style="color:${a[2]}">${plRing(gPct(g), a[2], 92)}<span>${esc(g.title)}</span></div>`; }).join('')}</div>` : '<div class="mute">Още няма цели.</div>'}</div>
-      
-    <div class="card" style="margin-bottom:14px"><div class="pl-sh"><h3>Най-близки задачи</h3><button data-pl="view" data-v="tasks">Всички →</button></div>${tasks.filter(x => !x.done).sort((a, b) => (a.due || '9999') < (b.due || '9999') ? -1 : 1).slice(0, 6).map(taskRow).join('') || '<div class="mute">Няма отворени задачи.</div>'}</div>`;
-  } else if (v === 'fin') {
-    const finTasks = tasks.filter(x => plIsFin(x.area));
+  if (v === 'apt') {
     const ex = plExp(), es = plExpSum(), edx = (i, f, val) => `<span contenteditable="true" class="pl-num" data-plf="${f}" data-id="${i.id}">${val}</span>`;
     const expCard = `<div class="card pl-expcard"><div class="pl-sh"><h3>Апартамент – плащания и такси</h3><span class="mute">общо ${plNum(es.all)} € · платено ${plNum(es.paid)} € · остава ${plNum(es.left)} €</span></div>
       <div class="pl-ebar">${PL_EXP.map(c => { const v = ex.filter(i => i.area === c[0]).reduce((s, i) => s + (+i.target || 0), 0); return v ? `<i style="flex:${v};background:${c[2]}" title="${esc(c[1])}: ${plNum(v)} €"></i>` : ''; }).join('')}</div>
@@ -3342,27 +3343,17 @@ function plRender() {
       <tr><td></td><td>Остава за плащане</td><td style="text-align:right">${plNum(es.left)} €</td><td colspan="5" class="mute">${es.left > PL.met.capital ? `не достигат ${plNum(es.left - PL.met.capital)} € спрямо капитала` : 'капиталът покрива остатъка'}</td></tr></tfoot></table></div>
       <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px">${PL_EXP.map(c => `<button data-pl="expadd" data-v="${c[0]}">+ ${c[1]}</button>`).join('')}</div>
       <div class="mute" style="font-size:12px;margin-top:8px">✓ = платено. Кликни число или текст, за да го смениш. Сумите без конкретно число (—) се допълват, когато ги разбереш.</div></div>`;
-    body = `${hero}
-    ${capStrip}${ex.length ? expCard : `<div class="card"><div class="pl-sh"><h3>Плащания и такси</h3></div><button data-pl="expadd" data-v="her">+ добави плащане</button></div>`}
-    ${plUpcoming()}<div class="pl-2">
-      <div class="card"><div class="pl-sh"><h3>Изработено в залата по месеци</h3><b>${plK(PL.met.rev)} €</b></div>${plBars(PL.mon.cur, PL.mon.prev, { col: '#2fbf71', curL: String(y), prevL: String(y - 1), line: (() => { const g = finGoals.find(g => g.metric === 'rev' && +g.target); return g ? +g.target / 12 : 0; })() })}<div class="pl-leg2"><span><i style="background:#2fbf71"></i>${y}</span><span><i style="background:var(--grp-b);opacity:.4"></i>${y - 1}</span></div></div></div>
-    ${PL_FIN.map(a => { const gs = finGoals.filter(g => g.area === a[0]), ts = finTasks.filter(x => x.area === a[0]); const sumT = ts.filter(x => !x.done).reduce((s, x) => s + (+x.target || 0), 0);
-      return `<div class="card pl-sub" style="--c:${a[2]}"><div class="pl-sh"><h3><i class="pl-dot"></i>${a[1]}</h3><span class="mute">${gs.length} цели · ${ts.filter(x => !x.done).length} задачи${sumT ? ' · ' + plNum(sumT) + ' €' : ''}</span><button data-pl="quick" data-v="${a[0]}">+ добави</button></div>
-        ${gs.length ? `<div class="pl-goals">${gs.map(goalCard).join('')}</div>` : ''}
-        ${ts.length ? `<div style="margin-top:6px">${ts.slice().sort((p, q) => (p.done - q.done) || ((p.due || '9') < (q.due || '9') ? -1 : 1)).map(taskRow).join('')}</div>` : ''}
-        ${!gs.length && !ts.length ? '<div class="mute">Празно. Натисни „+ добави“ за цел или задача тук.</div>' : ''}</div>`; }).join('')}`;
-  } else if (v === 'goals') {
+    body = `${hero}${plUpcoming()}${ex.length ? expCard : `<div class="card"><div class="pl-sh"><h3>Плащания и такси</h3></div><button data-pl="expadd" data-v="her">+ добави плащане</button></div>`}`;
+  } else if (v === 'gt') {
     const groups = PL_ALL.map(a => [a, goals.filter(g => g.area === a[0])]).concat([[['', 'Без област', '#8a94a3'], goals.filter(g => !PL_A[g.area])]]).filter(x => x[1].length);
-    body = `${kpis}${groups.map(([a, gs]) => `<div class="card pl-sub" style="--c:${a[2]}"><div class="pl-sh"><h3><i class="pl-dot"></i>${a[1]}</h3><span class="mute">${gs.length}</span></div><div class="pl-goals">${gs.sort((p, q) => p.done - q.done).map(goalCard).join('')}</div></div>`).join('') || '<div class="card mute">Още няма цели. Избери „Цел“ горе и добави първата.</div>'}`;
-  } else if (v === 'tasks') {
-    body = `${kpis}<div class="card" style="margin-bottom:14px"><div class="pl-sh"><h3>Задачи по месеци</h3><span class="mute">кликни месец за филтър</span></div>
+    body = `${groups.map(([a, gs]) => `<div class="card pl-sub" style="--c:${a[2]}"><div class="pl-sh"><h3><i class="pl-dot"></i>${a[1]}</h3><span class="mute">${gs.length}</span></div><div class="pl-goals">${gs.sort((p, q) => p.done - q.done).map(goalCard).join('')}</div></div>`).join('') || '<div class="card mute">Още няма цели. Избери „Цел“ горе и добави първата.</div>'}<div class="card" style="margin-bottom:14px"><div class="pl-sh"><h3>Задачи по месеци</h3><span class="mute">кликни месец за филтър</span></div>
       <div class="pl-mbar">${PL_M.map((n, i) => { const tot = mDone[i] + mOpen[i], mx = Math.max(1, ...mDone.map((d, k) => d + mOpen[k])); const late = tasks.some(x => !x.done && x.due && x.due < t && +x.due.slice(0, 4) === y && +x.due.slice(5, 7) === i + 1);
         return `<button class="${D.plm === i + 1 ? 'on' : ''}${+t.slice(0, 4) === y && +t.slice(5, 7) === i + 1 ? ' cur' : ''}" data-pl="mon" data-v="${i + 1}" aria-label="${n}: ${mDone[i]} от ${tot}"><span class="pl-col"><i class="o${late ? ' late' : ''}" style="height:${mOpen[i] / mx * 100}%"></i><i class="d" style="height:${mDone[i] / mx * 100}%"></i></span><b>${tot || ''}</b><em>${n}</em></button>`; }).join('')}</div></div>
       <div class="card"><div class="chips" style="margin:0 0 8px"><button class="${D.pla ? '' : 'on'}" data-pl="ar" data-v="">Всички области</button>${PL_ALL.map(a => `<button class="${D.pla === a[0] ? 'on' : ''}" data-pl="ar" data-v="${a[0]}" style="--c:${a[2]}">${a[1]}</button>`).join('')}</div>${taskList(tasks, true)}</div>`;
   } else {
     body = `<div class="pl-notes">${notes.map(x => { const a = PL_A[x.area] || ['', '', '#8a94a3']; return `<div class="pl-note" style="--c:${a[2]}">${x.area ? plArea(x.area) : ''}<div contenteditable="true" data-plf="title" data-id="${x.id}">${esc(x.title)}</div><button data-pl="del" data-id="${x.id}" title="Изтрий" aria-label="Изтрий">✕</button></div>`; }).join('') || '<div class="card mute">Тук влизат идеи, мисли и неща за по-нататък. Избери „Идея“ горе.</div>'}</div>`;
   }
-  m.innerHTML = `<div id="plan">${nav}${add}${body}</div>`;
+  m.innerHTML = `<div id="plan">${nav}${v === 'apt' ? '' : add}${body}</div>`;
 }
 async function plSave(id, patch) {
   const it = PL.items.find(x => x.id === id); if (it) Object.assign(it, patch);
