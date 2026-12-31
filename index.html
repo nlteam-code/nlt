@@ -590,6 +590,11 @@ table.fin td.fxln:hover{color:var(--acc)}
 #plan .pl-hbar{position:relative;height:12px;border-radius:8px;background:rgba(255,255,255,.2);margin:14px 0 10px}#plan .pl-hbar i{display:block;height:100%;border-radius:8px;background:linear-gradient(90deg,#ffd27a,#fff)}
 #plan .pl-hbar em{position:absolute;top:-5px;width:2px;height:22px;background:rgba(255,255,255,.75)}
 #plan .pl-hsub{font-size:14px;opacity:.95}
+#plan .pl-hstats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:14px 0 12px}#plan .pl-hstats>div{background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.18);border-radius:14px;padding:10px 12px;display:flex;flex-direction:column;gap:2px;backdrop-filter:blur(4px)}#plan .pl-hstats span{font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;opacity:.85}#plan .pl-hstats b{font-size:22px;line-height:1.15}#plan .pl-hstats em{font-style:normal;font-size:12px;opacity:.85}#plan .pl-hstats .hi{background:rgba(255,255,255,.95);color:#9b2d4f}
+#plan .pl-ebar{display:flex;height:14px;border-radius:8px;overflow:hidden;gap:2px;margin-bottom:12px}#plan .pl-tw{overflow-x:auto}
+#plan .pl-et{width:100%;border-collapse:collapse;min-width:760px;font-size:14px}#plan .pl-et th{font-size:12px;color:var(--mute);font-weight:600;text-align:left;padding:6px}#plan .pl-et td{padding:7px 6px;border-top:1px solid var(--line);vertical-align:middle}
+#plan .pl-eg td{font-weight:800;background:color-mix(in srgb,var(--c) 12%,transparent)}#plan .pl-et tr.paid td{opacity:.55}#plan .pl-et tr.paid .pl-ck{background:var(--ok);border-color:var(--ok);color:#fff}#plan .pl-et tfoot td{font-weight:800;border-top:2px solid var(--line)}#plan .pl-en{font-size:12px;max-width:280px}
+@media(max-width:860px){#plan .pl-hstats{grid-template-columns:repeat(2,minmax(0,1fr))}}
 #plan .pl-kpi{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-bottom:14px}
 #plan .pl-k{position:relative;overflow:hidden;background:var(--card);border:1px solid var(--line);border-radius:var(--pl-r);padding:14px 16px;display:flex;flex-direction:column;gap:3px;box-shadow:var(--sh)}
 #plan .pl-k:before{content:"";position:absolute;inset:0 0 auto 0;height:4px;background:var(--c)}
@@ -3111,7 +3116,11 @@ const plK = v => { v = +v || 0; return Math.abs(v) >= 1e6 ? (v / 1e6).toLocaleSt
 function plCur(g) { return g.metric && PL.met[g.metric] != null ? PL.met[g.metric] : (+g.current || 0); }
 function plArea(k) { const a = PL_A[k] || ['', 'Друго', '#8a94a3']; return `<span class="pl-ar" style="--c:${a[2]}">${esc(a[1])}</span>`; }
 function plDate(d) { if (!d) return ''; const [y, m, dd] = d.split('-'); return `${+dd}.${m}`; }
-function plCapItems(y) { return PL.items.filter(i => i.kind === 'cap' && i.unit !== 'snap' && (i.year || y) === y); }
+function plCapItems(y) { return PL.items.filter(i => i.kind === 'cap' && (i.unit === 'bill' || i.unit === 'acct') && (i.year || y) === y); }
+const PL_EXP = [['her', 'Херчеса – вноски', '#e0a82e'], ['tax', 'Данъци и нотариус', '#d0643b'], ['bank', 'Банка – такси по кредита', '#19a7ce'], ['ins', 'Застраховки и оценка', '#7c6cf0'], ['oth', 'Други', '#8a94a3']];
+function plExp() { return PL.items.filter(i => i.kind === 'cap' && i.unit === 'exp'); }
+function plExpSum() { const ex = plExp(), her = ex.filter(i => i.area === 'her'), sum = a => a.reduce((s, i) => s + (+i.target || 0), 0), vat = a => a.reduce((s, i) => s + (+i.current || 0), 0);
+  return { price: sum(her), priceVat: vat(her), paid: sum(ex.filter(i => i.done)), herLeft: sum(her.filter(i => !i.done)), herLeftVat: vat(her.filter(i => !i.done)), fees: sum(ex.filter(i => i.area !== 'her')), feesLeft: sum(ex.filter(i => i.area !== 'her' && !i.done)), left: sum(ex.filter(i => !i.done)), all: sum(ex) }; }
 function plCapSum(y) { return plCapItems(y).reduce((a, i) => a + (i.unit === 'bill' ? (+i.target || 0) * (+i.current || 0) : (+i.current || 0)), 0); }
 function plRecap() { PL.met.capital = plCapSum(D.ply || 2027); }
 async function plLoad() {
@@ -3233,6 +3242,13 @@ function plRender() {
       <h2>${heroGoal ? esc(heroGoal.title) : 'Годината ти на една страница'}</h2>
       ${heroGoal ? `<div class="pl-hnum"><b>${plNum(plCur(heroGoal))} €</b><span>от ${plNum(heroGoal.target)} €</span></div>
       <div class="pl-hbar"><i style="width:${hp}%"></i><em style="left:${yearPct}%" title="изминала част от годината"></em></div>
+      ${plExp().length ? (() => { const e = plExpSum(); return `<div class="pl-hstats">
+        <div><span>Имам сега</span><b>${plNum(PL.met.capital)} €</b></div>
+        <div><span>Апартаментът струва</span><b>${plNum(e.price)} €</b><em>${plNum(e.price - e.priceVat)} € без ДДС</em></div>
+        <div><span>Платено</span><b>${plNum(e.paid)} €</b></div>
+        <div><span>Остава към Херчеса</span><b>${plNum(e.herLeft)} €</b><em>${plNum(e.herLeft - e.herLeftVat)} € без ДДС · ${plNum(e.herLeftVat)} € ДДС</em></div>
+        <div><span>Такси и данъци</span><b>${plNum(e.feesLeft)} €</b><em>известни досега</em></div>
+        <div class="hi"><span>Не ми достигат</span><b>${plNum(Math.max(0, e.left - PL.met.capital))} €</b><em>остатък + такси − капитал</em></div></div>`; })() : ''}
       <div class="pl-hsub">Остават <b>${plNum(Math.max(0, heroGoal.target - plCur(heroGoal)))} €</b> · нужни <b>${(Math.max(0, heroGoal.target - plCur(heroGoal)) / mLeftOf(heroGoal)).toLocaleString('bg-BG', { maximumFractionDigits: 0 })} €/месец</b>${heroGoal.due ? ` до ${plDate(heroGoal.due)}.${heroGoal.due.slice(2, 4)}` : ''}</div>`
       : `<div class="pl-hsub">Добави финансова цел с число и срок — тук ще виждаш колко ти остава и какъв темп ти трябва.</div>`}
     </div>
@@ -3276,8 +3292,24 @@ function plRender() {
     <div class="card" style="margin-bottom:14px"><div class="pl-sh"><h3>Най-близки задачи</h3><button data-pl="view" data-v="tasks">Всички →</button></div>${tasks.filter(x => !x.done).sort((a, b) => (a.due || '9999') < (b.due || '9999') ? -1 : 1).slice(0, 6).map(taskRow).join('') || '<div class="mute">Няма отворени задачи.</div>'}</div>`;
   } else if (v === 'fin') {
     const finTasks = tasks.filter(x => plIsFin(x.area));
+    const ex = plExp(), es = plExpSum(), edx = (i, f, val) => `<span contenteditable="true" class="pl-num" data-plf="${f}" data-id="${i.id}">${val}</span>`;
+    const expCard = `<div class="card pl-expcard"><div class="pl-sh"><h3>Апартамент – плащания и такси</h3><span class="mute">общо ${plNum(es.all)} € · платено ${plNum(es.paid)} € · остава ${plNum(es.left)} €</span></div>
+      <div class="pl-ebar">${PL_EXP.map(c => { const v = ex.filter(i => i.area === c[0]).reduce((s, i) => s + (+i.target || 0), 0); return v ? `<i style="flex:${v};background:${c[2]}" title="${esc(c[1])}: ${plNum(v)} €"></i>` : ''; }).join('')}</div>
+      <div class="pl-tw"><table class="pl-et"><thead><tr><th></th><th>Плащане</th><th style="text-align:right">Сума с ДДС</th><th style="text-align:right">ДДС</th><th style="text-align:right">Без ДДС</th><th>Срок</th><th>Бележка</th><th></th></tr></thead>
+      ${PL_EXP.map(c => { const rs = ex.filter(i => (i.area || 'oth') === c[0]).sort((p, q) => (p.due || '9') < (q.due || '9') ? -1 : 1); if (!rs.length) return ''; const st = rs.reduce((s, i) => s + (+i.target || 0), 0), sv = rs.reduce((s, i) => s + (+i.current || 0), 0);
+        return `<tbody><tr class="pl-eg" style="--c:${c[2]}"><td colspan="2"><i class="pl-dot"></i> ${c[1]}</td><td style="text-align:right">${plNum(st)} €</td><td style="text-align:right">${sv ? plNum(sv) + ' €' : ''}</td><td style="text-align:right">${plNum(st - sv)} €</td><td colspan="3"></td></tr>
+        ${rs.map(i => `<tr class="${i.done ? 'paid' : ''}"><td><button class="pl-ck" data-pl="done" data-id="${i.id}" aria-label="${i.done ? 'Отбележи като неплатено' : 'Отбележи като платено'}" title="${i.done ? 'Платено' : 'Неплатено'}">${i.done ? '✓' : ''}</button></td>
+          <td><span contenteditable="true" data-plf="title" data-id="${i.id}">${esc(i.title)}</span></td>
+          <td style="text-align:right">${+i.target ? edx(i, 'target', plNum(i.target)) + ' €' : edx(i, 'target', '—')}</td><td style="text-align:right">${edx(i, 'current', +i.current ? plNum(i.current) : '0')}</td><td style="text-align:right">${+i.target ? plNum((+i.target || 0) - (+i.current || 0)) + ' €' : ''}</td>
+          <td><input type="date" class="pl-dt" data-plf="due" data-id="${i.id}" value="${i.due || ''}" aria-label="Срок"></td>
+          <td class="mute pl-en"><span contenteditable="true" data-plf="notes" data-id="${i.id}">${esc(i.notes || '')}</span></td>
+          <td><button data-pl="del" data-id="${i.id}" aria-label="Изтрий">✕</button></td></tr>`).join('')}</tbody>`; }).join('')}
+      <tfoot><tr><td></td><td>Общо</td><td style="text-align:right">${plNum(es.all)} €</td><td style="text-align:right">${plNum(ex.reduce((s, i) => s + (+i.current || 0), 0))} €</td><td style="text-align:right">${plNum(es.all - ex.reduce((s, i) => s + (+i.current || 0), 0))} €</td><td colspan="3"></td></tr>
+      <tr><td></td><td>Остава за плащане</td><td style="text-align:right">${plNum(es.left)} €</td><td colspan="5" class="mute">${es.left > PL.met.capital ? `не достигат ${plNum(es.left - PL.met.capital)} € спрямо капитала` : 'капиталът покрива остатъка'}</td></tr></tfoot></table></div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px">${PL_EXP.map(c => `<button data-pl="expadd" data-v="${c[0]}">+ ${c[1]}</button>`).join('')}</div>
+      <div class="mute" style="font-size:12px;margin-top:8px">✓ = платено. Кликни число или текст, за да го смениш. Сумите без конкретно число (—) се допълват, когато ги разбереш.</div></div>`;
     body = `${hero}
-    ${capCard}
+    ${capCard}${ex.length ? expCard : `<div class="card"><div class="pl-sh"><h3>Плащания и такси</h3></div><button data-pl="expadd" data-v="her">+ добави плащане</button></div>`}
     <div class="pl-2"><div class="card"><div class="pl-sh"><h3>Капитал към целта</h3></div>${mainFin ? plTrack(mainFin) : '<div class="mute">Нужна е цел със „Следи: Капитал“ и срок.</div>'}</div>
       <div class="card"><div class="pl-sh"><h3>Изработено в залата по месеци</h3><b>${plK(PL.met.rev)} €</b></div>${plBars(PL.mon.cur, PL.mon.prev, { col: '#2fbf71', curL: String(y), prevL: String(y - 1), line: (() => { const g = finGoals.find(g => g.metric === 'rev' && +g.target); return g ? +g.target / 12 : 0; })() })}<div class="pl-leg2"><span><i style="background:#2fbf71"></i>${y}</span><span><i style="background:var(--grp-b);opacity:.4"></i>${y - 1}</span></div></div></div>
     ${PL_FIN.map(a => { const gs = finGoals.filter(g => g.area === a[0]), ts = finTasks.filter(x => x.area === a[0]); const sumT = ts.filter(x => !x.done).reduce((s, x) => s + (+x.target || 0), 0);
@@ -3326,6 +3358,7 @@ document.addEventListener('click', async e => {
   else if (a === 'mon') D.plm = (+b.dataset.v === D.plm || !+b.dataset.v) ? 0 : +b.dataset.v;
   else if (a === 'done' && it) await plSave(id, { done: !it.done, done_at: it.done ? null : new Date().toISOString() });
   else if (a === 'pg' && it) await plSave(id, { progress: Math.max(0, Math.min(100, (it.progress || 0) + +b.dataset.v)) });
+  else if (a === 'expadd') { const { data, error } = await sb.from('owner_plan').insert({ kind: 'cap', unit: 'exp', area: b.dataset.v, title: 'Ново плащане', target: null, current: 0, year: D.ply || 2027 }).select().single(); if (error) return fail(error, 'Не се добави'); PL.items.push(data); }
   else if (a === 'capadd') { const bill = b.dataset.v === 'bill', row = { kind: 'cap', unit: bill ? 'bill' : 'acct', title: bill ? 'Банкнота' : 'Нова сметка', target: bill ? 10 : null, current: 0, year: D.ply || 2027 }; const { data, error } = await sb.from('owner_plan').insert(row).select().single(); if (error) return fail(error, 'Не се добави'); PL.items.push(data); }
   else if (a === 'del' && it) { if (!confirm(`Да изтрия ли „${it.title}“?`)) return; const { error } = await sb.from('owner_plan').delete().eq('id', id); if (error) return fail(error, 'Не се изтри'); PL.items = PL.items.filter(x => x.id !== id); PL.items.forEach(x => { if (x.goal_id === id) x.goal_id = null; }); if (it.kind === 'cap') { plRecap(); plSnap(); } }
   plRender();
