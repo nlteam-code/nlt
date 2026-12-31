@@ -605,6 +605,13 @@ table.fin td.fxln:hover{color:var(--acc)}
 #plan .nt-idea .nt-x{color:#fff;opacity:.0}#plan .nt-idea-add{min-height:190px}
 @media(max-width:860px){#plan .nt-board{grid-template-columns:minmax(0,1fr)}#plan .nt-head h1{font-size:26px}}
 #plan .nt-sec h2,#plan .nt-head h1{color:var(--ink);font-family:inherit;text-transform:none;letter-spacing:-.3px}#plan .nt-views button{color:var(--ink)}#plan .nt-gallery .pl-gn{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}#plan .nt-gallery .pl-gn:focus{display:block;-webkit-line-clamp:unset}#plan .nt-gallery .pl-goal{background:var(--card);box-shadow:var(--sh);border-top:4px solid var(--c)}
+#plan .nt-card{padding:10px 28px 8px 10px}#plan .nt-ch{display:flex;align-items:flex-start;gap:8px}#plan .nt-ch .nt-ct{flex:1;min-width:0;font-weight:700}
+#plan .nt-cb{flex:0 0 20px;width:20px;height:20px;min-width:20px;min-height:20px;padding:0;border-radius:6px;border:1.5px solid var(--mute);background:transparent;font-size:12px;line-height:1;color:#fff;margin-top:1px}#plan .nt-cb.on{background:var(--ok);border-color:var(--ok)}#plan .nt-cb.sm{flex-basis:16px;width:16px;height:16px;min-width:16px;min-height:16px;border-radius:4px;font-size:10px}
+#plan .nt-cnt{font-size:12px;color:var(--mute);font-weight:600;white-space:nowrap}#plan .nt-pbar{height:4px;border-radius:3px;background:var(--grp);margin:8px 0 4px 28px;overflow:hidden}#plan .nt-pbar i{display:block;height:100%;background:var(--ok)}
+#plan .nt-subs{margin:4px 0 0 28px}#plan .nt-sub{position:relative;display:flex;align-items:center;gap:8px;padding:3px 22px 3px 0;font-size:13.5px}#plan .nt-sub span{outline:none;flex:1;min-width:0}#plan .nt-sub.done span{text-decoration:line-through;color:var(--mute)}
+#plan .nt-sx{position:absolute;right:0;top:2px;border:0;background:transparent;min-width:20px!important;min-height:20px!important;padding:0!important;font-size:11px;opacity:0}#plan .nt-sub:hover .nt-sx{opacity:.6}
+#plan .nt-subnew{margin:2px 0 0 24px}#plan .nt-subnew input{width:100%;box-sizing:border-box;border:0;background:transparent;padding:4px;font-size:13px;color:var(--ink);border-radius:6px}#plan .nt-subnew input::placeholder{color:var(--mute);opacity:.7}#plan .nt-subnew input:focus{background:var(--grp);outline:none}
+#plan .nt-card:not(:hover):not(:focus-within) .nt-subnew input::placeholder{opacity:0}
 #plan{--pl-r:18px}
 #plan .pl-nav{display:flex;flex-wrap:wrap;gap:6px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:999px;padding:5px;margin-bottom:12px;box-shadow:var(--sh)}
 #plan .pl-nav>button{border:0;border-radius:999px;padding:9px 16px;font-weight:600;background:transparent;min-height:40px}
@@ -3429,16 +3436,21 @@ function plRender() {
     const areaSel = (x, cls) => `<select class="nt-sel ${cls || ''}" data-plsel="area" data-id="${x.id}" aria-label="Област" style="--c:${(PL_A[x.area] || ['', '', '#8a94a3'])[2]}">${opt('', '— област')}${PL_ALL.map(a => opt(a[0], a[1], x.area === a[0])).join('')}</select>`;
     const goalSel = x => `<select class="nt-sel" data-plsel="goal" data-id="${x.id}" aria-label="Цел">${opt('', '— цел')}${goals.map(g => opt(g.id, g.title.slice(0, 32), x.goal_id === g.id)).join('')}</select>`;
     const stSel = x => `<select class="nt-sel nt-st ${st(x)}" data-plsel="status" data-id="${x.id}" aria-label="Статус">${COLS.map(c => opt(c[0], c[1], st(x) === c[0])).join('')}</select>`;
-    const tf = tasks.filter(x => !fA || x.area === fA);
-    const card = x => { const late = !x.done && x.due && x.due < t; return `<div class="nt-card${x.done ? ' done' : ''}" draggable="true" data-drag="${x.id}" style="--c:${(PL_A[x.area] || ['', '', 'transparent'])[2]}">
-      <div class="nt-ct" contenteditable="true" data-plf="title" data-id="${x.id}">${esc(x.title)}</div>
-      <div class="nt-props">${areaSel(x)}<input type="date" class="nt-date${late ? ' late' : ''}" data-plf="due" data-id="${x.id}" value="${x.due || ''}" aria-label="Срок">${goals.length ? goalSel(x) : ''}</div>
+    const isSub = x => x.goal_id && PL.items.some(p => p.id === x.goal_id && p.kind === 'task');
+    const subsOf = id => tasks.filter(x => x.goal_id === id).sort((p, q) => (p.done - q.done) || (p.created_at < q.created_at ? -1 : 1));
+    const tf = tasks.filter(x => !isSub(x) && (!fA || x.area === fA));
+    const card = x => { const sb2 = subsOf(x.id), d = sb2.filter(z => z.done).length;
+      return `<div class="nt-card${x.done ? ' done' : ''}" draggable="true" data-drag="${x.id}" style="--c:${(PL_A[x.area] || ['', '', 'var(--line)'])[2]}">
+      <div class="nt-ch"><button class="nt-cb${x.done ? ' on' : ''}" data-pl="done" data-id="${x.id}" aria-label="${x.done ? 'Отбележи като неизпълнена' : 'Отбележи като изпълнена'}">${x.done ? '✓' : ''}</button><div class="nt-ct" contenteditable="true" data-plf="title" data-id="${x.id}">${esc(x.title)}</div>${sb2.length ? `<span class="nt-cnt">${d}/${sb2.length}</span>` : ''}</div>
+      ${sb2.length ? `<div class="nt-pbar"><i style="width:${Math.round(d / sb2.length * 100)}%"></i></div>` : ''}
+      <div class="nt-subs">${sb2.map(z => `<div class="nt-sub${z.done ? ' done' : ''}"><button class="nt-cb sm${z.done ? ' on' : ''}" data-pl="subdone" data-id="${z.id}" aria-label="${z.done ? 'Неизпълнена' : 'Изпълнена'}">${z.done ? '✓' : ''}</button><span contenteditable="true" data-plf="title" data-id="${z.id}">${esc(z.title)}</span><button class="nt-sx" data-pl="del" data-id="${z.id}" aria-label="Изтрий подзадача">✕</button></div>`).join('')}</div>
+      <form class="nt-subnew" data-ntsub="${x.id}"><input placeholder="+ подзадача" aria-label="Нова подзадача" autocomplete="off"></form>
       <button class="nt-x" data-pl="del" data-id="${x.id}" aria-label="Изтрий">✕</button></div>`; };
     const board = `<div class="nt-board">${COLS.map(c => { const cs = tf.filter(x => st(x) === c[0]).sort((a, b) => (a.due || '9') < (b.due || '9') ? -1 : 1);
       return `<div class="nt-col" data-drop="${c[0]}"><div class="nt-colh"><span class="nt-tag" style="--c:${c[2]}">${c[1]}</span><em>${cs.length}</em></div>${cs.map(card).join('')}
         <form class="nt-new" data-ntnew="${c[0]}"><input placeholder="+ Нова" aria-label="Нова задача в ${c[1]}" autocomplete="off"></form></div>`; }).join('')}</div>`;
-    const table = `<div class="pl-tw"><table class="nt-table"><thead><tr><th>Задача</th><th>Статус</th><th>Област</th><th>Цел</th><th>Срок</th><th></th></tr></thead><tbody>
-      ${tf.slice().sort((a, b) => (a.done - b.done) || ((a.due || '9') < (b.due || '9') ? -1 : 1)).map(x => `<tr class="${x.done ? 'done' : ''}"><td><span contenteditable="true" data-plf="title" data-id="${x.id}">${esc(x.title)}</span></td><td>${stSel(x)}</td><td>${areaSel(x)}</td><td>${goalSel(x)}</td><td><input type="date" class="nt-date${!x.done && x.due && x.due < t ? ' late' : ''}" data-plf="due" data-id="${x.id}" value="${x.due || ''}" aria-label="Срок"></td><td><button class="nt-x" data-pl="del" data-id="${x.id}" aria-label="Изтрий">✕</button></td></tr>`).join('')}
+    const table = `<div class="pl-tw"><table class="nt-table"><thead><tr><th>Задача</th><th>Статус</th><th>Област</th><th>Подзадачи</th><th>Срок</th><th></th></tr></thead><tbody>
+      ${tf.slice().sort((a, b) => (a.done - b.done) || ((a.due || '9') < (b.due || '9') ? -1 : 1)).map(x => `<tr class="${x.done ? 'done' : ''}"><td><span contenteditable="true" data-plf="title" data-id="${x.id}">${esc(x.title)}</span></td><td>${stSel(x)}</td><td>${areaSel(x)}</td><td class="mute">${subsOf(x.id).length ? subsOf(x.id).filter(z => z.done).length + '/' + subsOf(x.id).length : ''}</td><td><input type="date" class="nt-date${!x.done && x.due && x.due < t ? ' late' : ''}" data-plf="due" data-id="${x.id}" value="${x.due || ''}" aria-label="Срок"></td><td><button class="nt-x" data-pl="del" data-id="${x.id}" aria-label="Изтрий">✕</button></td></tr>`).join('')}
       <tr><td colspan="6"><form class="nt-new" data-ntnew="todo"><input placeholder="+ Нова задача" aria-label="Нова задача" autocomplete="off"></form></td></tr></tbody></table></div>`;
     const gl = goals.filter(g => !fA || g.area === fA).sort((a, b) => a.done - b.done);
     body = `<div class="nt-page">
@@ -3493,6 +3505,7 @@ document.addEventListener('click', async e => {
   else if (a === 'flt') D.plf = b.dataset.v;
   else if (a === 'ef') D.plef = b.dataset.v;
   else if (a === 'gtv') D.plgt = b.dataset.v;
+  else if (a === 'subdone' && it) { await plSave(id, { done: !it.done, done_at: it.done ? null : new Date().toISOString() }); const p = PL.items.find(q => q.id === it.goal_id); if (p && p.kind === 'task') { const ss = PL.items.filter(q => q.kind === 'task' && q.goal_id === p.id), dn = ss.filter(q => q.done).length; if (dn === ss.length && !p.done) await plSave(p.id, { done: true, done_at: new Date().toISOString(), progress: 100 }); else if (dn < ss.length && p.done) await plSave(p.id, { done: false, done_at: null, progress: 50 }); else if (dn > 0 && !p.done && !(+p.progress > 0)) await plSave(p.id, { progress: 50 }); } }
   else if (a === 'newgoal' || a === 'newidea') { const row = a === 'newgoal' ? { kind: 'goal', title: 'Нова цел', area: D.pla || null, year: D.ply || 2027 } : { kind: 'note', title: 'Нова идея', area: D.pla || null, year: D.ply || 2027 }; const { data, error } = await sb.from('owner_plan').insert(row).select().single(); if (error) return fail(error, 'Не се добави'); PL.items.push(data); plRender(); const el = document.querySelector(`#plan [data-plf="title"][data-id="${data.id}"]`); if (el) { el.focus(); document.execCommand && document.execCommand('selectAll', false, null); } return; }
   else if (a === 'ar') D.pla = b.dataset.v;
   else if (a === 'mon') D.plm = (+b.dataset.v === D.plm || !+b.dataset.v) ? 0 : +b.dataset.v;
@@ -3500,7 +3513,7 @@ document.addEventListener('click', async e => {
   else if (a === 'pg' && it) await plSave(id, { progress: Math.max(0, Math.min(100, (it.progress || 0) + +b.dataset.v)) });
   else if (a === 'expadd') { const { data, error } = await sb.from('owner_plan').insert({ kind: 'cap', unit: 'exp', area: b.dataset.v, title: 'Ново плащане', target: null, current: 0, year: D.ply || 2027 }).select().single(); if (error) return fail(error, 'Не се добави'); PL.items.push(data); }
   else if (a === 'capadd') { const bill = b.dataset.v === 'bill', row = { kind: 'cap', unit: bill ? 'bill' : 'acct', title: bill ? 'Банкнота' : 'Нова сметка', target: bill ? 10 : null, current: 0, year: D.ply || 2027 }; const { data, error } = await sb.from('owner_plan').insert(row).select().single(); if (error) return fail(error, 'Не се добави'); PL.items.push(data); }
-  else if (a === 'del' && it) { if (!confirm(`Да изтрия ли „${it.title}“?`)) return; const { error } = await sb.from('owner_plan').delete().eq('id', id); if (error) return fail(error, 'Не се изтри'); PL.items = PL.items.filter(x => x.id !== id); PL.items.forEach(x => { if (x.goal_id === id) x.goal_id = null; }); if (it.kind === 'cap') { plRecap(); plSnap(); } }
+  else if (a === 'del' && it) { if (!confirm(`Да изтрия ли „${it.title}“?`)) return; const { error } = await sb.from('owner_plan').delete().eq('id', id); if (error) return fail(error, 'Не се изтри'); if (it.kind === 'task') { const kids = PL.items.filter(x => x.kind === 'task' && x.goal_id === id).map(x => x.id); if (kids.length) { await sb.from('owner_plan').delete().in('id', kids); PL.items = PL.items.filter(x => !kids.includes(x.id)); } } PL.items = PL.items.filter(x => x.id !== id); PL.items.forEach(x => { if (x.goal_id === id) x.goal_id = null; }); if (it.kind === 'cap') { plRecap(); plSnap(); } }
   plRender();
 });
 document.addEventListener('focusout', e => {
@@ -3528,6 +3541,13 @@ document.addEventListener('submit', async e => {
   const s0 = f.dataset.ntnew, row = { kind: 'task', title, area: D.pla || null, year: D.ply || 2027, done: s0 === 'done', progress: s0 === 'doing' ? 50 : s0 === 'done' ? 100 : 0 };
   const { data, error } = await sb.from('owner_plan').insert(row).select().single(); if (error) return fail(error, 'Не се добави');
   PL.items.push(data); plRender(); const n = document.querySelector(`#plan [data-ntnew="${s0}"] input`); if (n) n.focus();
+});
+document.addEventListener('submit', async e => {
+  const f = e.target.closest && e.target.closest('#plan [data-ntsub]'); if (!f) return; e.preventDefault();
+  const inp = f.querySelector('input'), title = (inp.value || '').trim(); if (!title) return;
+  const p = PL.items.find(q => q.id === f.dataset.ntsub); if (!p) return;
+  const { data, error } = await sb.from('owner_plan').insert({ kind: 'task', title, goal_id: p.id, area: p.area || null, year: p.year || D.ply || 2027 }).select().single(); if (error) return fail(error, 'Не се добави');
+  PL.items.push(data); if (p.done) await plSave(p.id, { done: false, done_at: null, progress: 50 }); plRender(); const n = document.querySelector(`#plan [data-ntsub="${p.id}"] input`); if (n) n.focus();
 });
 document.addEventListener('dragstart', e => { const c = e.target.closest && e.target.closest('#plan [data-drag]'); if (!c) return; e.dataTransfer.setData('text/plain', c.dataset.drag); e.dataTransfer.effectAllowed = 'move'; c.classList.add('dragging'); });
 document.addEventListener('dragend', e => { const c = e.target.closest && e.target.closest('#plan [data-drag]'); if (c) c.classList.remove('dragging'); document.querySelectorAll('#plan .nt-col.over').forEach(x => x.classList.remove('over')); });
