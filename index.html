@@ -612,6 +612,11 @@ table.fin td.fxln:hover{color:var(--acc)}
 #plan .nt-sx{position:absolute;right:0;top:2px;border:0;background:transparent;min-width:20px!important;min-height:20px!important;padding:0!important;font-size:11px;opacity:0}#plan .nt-sub:hover .nt-sx{opacity:.6}
 #plan .nt-subnew{margin:2px 0 0 24px}#plan .nt-subnew input{width:100%;box-sizing:border-box;border:0;background:transparent;padding:4px;font-size:13px;color:var(--ink);border-radius:6px}#plan .nt-subnew input::placeholder{color:var(--mute);opacity:.7}#plan .nt-subnew input:focus{background:var(--grp);outline:none}
 #plan .nt-card:not(:hover):not(:focus-within) .nt-subnew input::placeholder{opacity:0}
+#plan .nt-big{display:flex;align-items:center;gap:10px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:4px 14px;margin-bottom:18px;box-shadow:var(--sh)}#plan .nt-big span{font-size:20px;color:var(--mute)}#plan .nt-big input{flex:1;border:0;background:transparent;color:var(--ink);font:inherit;font-size:16px;padding:12px 0;outline:none}
+#plan .nt-segs{columns:3 340px;column-gap:18px}
+#plan .nt-seg{break-inside:avoid;margin:0 0 18px;padding:14px 14px 6px;border-radius:16px;background:linear-gradient(180deg,color-mix(in srgb,var(--c) 13%,transparent),color-mix(in srgb,var(--c) 4%,transparent) 120px);border:1px solid color-mix(in srgb,var(--c) 25%,var(--line));transition:outline .1s}#plan .nt-seg.over{outline:2px dashed var(--c)}
+#plan .nt-seg header{display:flex;align-items:center;gap:10px;margin:0 2px 12px}#plan .nt-sico{font-size:22px;width:36px;height:36px;border-radius:10px;display:grid;place-items:center;background:color-mix(in srgb,var(--c) 22%,transparent)}#plan .nt-seg h3{margin:0;font-size:16px;font-weight:800;color:var(--ink);text-transform:none;letter-spacing:0;font-family:inherit}#plan .nt-seg header em{margin-left:auto;font-style:normal;font-size:12px;font-weight:700;color:var(--c);background:color-mix(in srgb,var(--c) 18%,transparent);border-radius:999px;padding:2px 9px}
+#plan .nt-seg .nt-card{border-left:0;background:var(--card);margin-bottom:10px;padding:12px 28px 10px 12px;border-radius:12px}
 #plan{--pl-r:18px}
 #plan .pl-nav{display:flex;flex-wrap:wrap;gap:6px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:999px;padding:5px;margin-bottom:12px;box-shadow:var(--sh)}
 #plan .pl-nav>button{border:0;border-radius:999px;padding:9px 16px;font-weight:600;background:transparent;min-height:40px}
@@ -3206,6 +3211,16 @@ const PL_FIN = [['fin_cap', 'Капитал и спестявания', '#e0a82e
 const PL_ALL = PL_AREAS.concat(PL_FIN);
 const PL_A = Object.fromEntries(PL_ALL.map(a => [a[0], a]));
 const plIsFin = a => /^fin/.test(a || '');
+const PL_ICO = { zala: '🏋️', biz: '💼', sport: '🏃', brand: '🎬', fam: '👨‍👧‍👧', me: '🙂', fin_cap: '💰', fin_biz: '📈', fin_inv: '📊', fin_tax: '🧾', fin_pers: '🛒', '': '📥' };
+function plGuess(t) {
+  const x = (t || '').toLowerCase();
+  const R = [['fin_tax', /данък|ддс|нап|декларац|счетовод|фактур|осигуров|глоба/], ['fin_cap', /апартамент|спестя|кредит|ипотек|херчеса|банка|заем/], ['fin_inv', /инвест|акци|крипто|фонд|имот за/],
+    ['biz', /беламон|дружеств|фирм|ооод|еоод|нотариу|договор|търговск|регистрац|викибел|бизнес/], ['brand', /уебсайт|сайт|инстаграм|instagram|youtube|ютуб|видео|reel|пост|бранд|снимк|подкаст|tiktok|axel/],
+    ['sport', /хайрокс|hyrox|бягане|маратон|5 ?км|10 ?км|тренировк[аи] за мен|състезан|vo2|моята форма/], ['fam', /вики|бела|деца|дете|моника|майка|баба|кезбан|дария|киана|аура|рожден/],
+    ['zala', /нлт|nlt|ню левъл|зал[аи]|клиент|служител|треньор|петя|мартин|христо|лерин|боян петров|график|ремонт|шкаф|знаме|оборуд|уред|тениск|рзи|община|работно време|абонамент|масаж|реклам/]];
+  for (const [k, re] of R) if (re.test(x)) return k;
+  return 'me';
+}
 const PL_M = ['Яну', 'Фев', 'Мар', 'Апр', 'Май', 'Юни', 'Юли', 'Авг', 'Сеп', 'Окт', 'Ное', 'Дек'];
 const PL = { items: [], ok: true, met: {}, mon: { cur: [], prev: [] } };
 const PL_MET = [['', 'Ръчно'], ['capital', 'Капитал (банкноти + сметки)'], ['rev', 'Изработено в залата (€)'], ['pay', 'Постъпили плащания (€)'], ['visits', 'Посещения в залата'], ['clients', 'Активни клиенти']];
@@ -3446,9 +3461,9 @@ function plRender() {
       <div class="nt-subs">${sb2.map(z => `<div class="nt-sub${z.done ? ' done' : ''}"><button class="nt-cb sm${z.done ? ' on' : ''}" data-pl="subdone" data-id="${z.id}" aria-label="${z.done ? 'Неизпълнена' : 'Изпълнена'}">${z.done ? '✓' : ''}</button><span contenteditable="true" data-plf="title" data-id="${z.id}">${esc(z.title)}</span><button class="nt-sx" data-pl="del" data-id="${z.id}" aria-label="Изтрий подзадача">✕</button></div>`).join('')}</div>
       <form class="nt-subnew" data-ntsub="${x.id}"><input placeholder="+ подзадача" aria-label="Нова подзадача" autocomplete="off"></form>
       <button class="nt-x" data-pl="del" data-id="${x.id}" aria-label="Изтрий">✕</button></div>`; };
-    const board = `<div class="nt-board">${COLS.map(c => { const cs = tf.filter(x => st(x) === c[0]).sort((a, b) => (a.due || '9') < (b.due || '9') ? -1 : 1);
-      return `<div class="nt-col" data-drop="${c[0]}"><div class="nt-colh"><span class="nt-tag" style="--c:${c[2]}">${c[1]}</span><em>${cs.length}</em></div>${cs.map(card).join('')}
-        <form class="nt-new" data-ntnew="${c[0]}"><input placeholder="+ Нова" aria-label="Нова задача в ${c[1]}" autocomplete="off"></form></div>`; }).join('')}</div>`;
+    const SEG = PL_ALL.concat([['', 'Без категория', '#8a94a3']]);
+    const board = `<div class="nt-segs">${SEG.map(c => { const cs = tf.filter(x => (x.area || '') === c[0] && (PL_A[x.area] || !c[0] ? true : false)).concat(c[0] === '' ? tf.filter(x => x.area && !PL_A[x.area]) : []).sort((p, q) => (p.done - q.done) || (p.created_at < q.created_at ? -1 : 1)); if (!cs.length) return '';
+      return `<section class="nt-seg" data-drop-area="${c[0]}" style="--c:${c[2]}"><header><span class="nt-sico">${PL_ICO[c[0]] || '•'}</span><h3>${c[1]}</h3><em>${cs.filter(x => !x.done).length}</em></header>${cs.map(card).join('')}</section>`; }).join('')}</div>`;
     const table = `<div class="pl-tw"><table class="nt-table"><thead><tr><th>Задача</th><th>Статус</th><th>Област</th><th>Подзадачи</th><th>Срок</th><th></th></tr></thead><tbody>
       ${tf.slice().sort((a, b) => (a.done - b.done) || ((a.due || '9') < (b.due || '9') ? -1 : 1)).map(x => `<tr class="${x.done ? 'done' : ''}"><td><span contenteditable="true" data-plf="title" data-id="${x.id}">${esc(x.title)}</span></td><td>${stSel(x)}</td><td>${areaSel(x)}</td><td class="mute">${subsOf(x.id).length ? subsOf(x.id).filter(z => z.done).length + '/' + subsOf(x.id).length : ''}</td><td><input type="date" class="nt-date${!x.done && x.due && x.due < t ? ' late' : ''}" data-plf="due" data-id="${x.id}" value="${x.due || ''}" aria-label="Срок"></td><td><button class="nt-x" data-pl="del" data-id="${x.id}" aria-label="Изтрий">✕</button></td></tr>`).join('')}
       <tr><td colspan="6"><form class="nt-new" data-ntnew="todo"><input placeholder="+ Нова задача" aria-label="Нова задача" autocomplete="off"></form></td></tr></tbody></table></div>`;
@@ -3459,9 +3474,10 @@ function plRender() {
       <div class="nt-filters"><span class="nt-fl">Филтър</span><button class="nt-chip${fA ? '' : ' on'}" data-pl="ar" data-v="">Всички</button>${PL_ALL.map(a => `<button class="nt-chip${fA === a[0] ? ' on' : ''}" data-pl="ar" data-v="${a[0]}" style="--c:${a[2]}"><i></i>${a[1]}</button>`).join('')}</div>
       <div class="nt-sec"><h2>Цели</h2><span class="mute">${gl.length}</span></div>
       <div class="nt-gallery">${gl.map(goalCard).join('')}<button class="nt-addcard" data-pl="newgoal">+ Нова цел</button></div>
-      <div class="nt-sec"><h2>Задачи</h2><div class="nt-views">${[['board', '▦ Табло'], ['table', '☰ Таблица']].map(([k, l]) => `<button class="${vt === k ? 'on' : ''}" data-pl="gtv" data-v="${k}">${l}</button>`).join('')}</div></div>
-      ${vt === 'table' ? table : board}
-      <div class="mute" style="font-size:12px;margin-top:8px">Влачи картите между колоните, за да смениш статуса. Кликни текста, за да го редактираш.</div>
+      <div class="nt-sec"><h2>Задачи</h2></div>
+      <form class="nt-big" data-ntnew="todo"><span aria-hidden="true">＋</span><input placeholder="Напиши задача и натисни Enter — сам ще я сложа в правилния сегмент" aria-label="Нова задача" autocomplete="off"></form>
+      ${board}
+      <div class="mute" style="font-size:12px;margin-top:10px">Сегментът се избира автоматично по текста. Ако е грешен, влачи картата в друг сегмент. Отметнатите отиват най-долу.</div>
     </div>`;
   } else {
     const fA = D.pla || '', nl = notes.filter(x => !fA || x.area === fA).sort((a, b) => a.created_at < b.created_at ? 1 : -1);
@@ -3538,7 +3554,7 @@ document.addEventListener('change', e => {
 document.addEventListener('submit', async e => {
   const f = e.target.closest && e.target.closest('#plan [data-ntnew]'); if (!f) return; e.preventDefault();
   const inp = f.querySelector('input'), title = (inp.value || '').trim(); if (!title) return;
-  const s0 = f.dataset.ntnew, row = { kind: 'task', title, area: D.pla || null, year: D.ply || 2027, done: s0 === 'done', progress: s0 === 'doing' ? 50 : s0 === 'done' ? 100 : 0 };
+  const s0 = f.dataset.ntnew, row = { kind: 'task', title, area: D.pla || plGuess(title), year: D.ply || 2027, done: s0 === 'done', progress: s0 === 'doing' ? 50 : s0 === 'done' ? 100 : 0 };
   const { data, error } = await sb.from('owner_plan').insert(row).select().single(); if (error) return fail(error, 'Не се добави');
   PL.items.push(data); plRender(); const n = document.querySelector(`#plan [data-ntnew="${s0}"] input`); if (n) n.focus();
 });
@@ -3550,9 +3566,10 @@ document.addEventListener('submit', async e => {
   PL.items.push(data); if (p.done) await plSave(p.id, { done: false, done_at: null, progress: 50 }); plRender(); const n = document.querySelector(`#plan [data-ntsub="${p.id}"] input`); if (n) n.focus();
 });
 document.addEventListener('dragstart', e => { const c = e.target.closest && e.target.closest('#plan [data-drag]'); if (!c) return; e.dataTransfer.setData('text/plain', c.dataset.drag); e.dataTransfer.effectAllowed = 'move'; c.classList.add('dragging'); });
-document.addEventListener('dragend', e => { const c = e.target.closest && e.target.closest('#plan [data-drag]'); if (c) c.classList.remove('dragging'); document.querySelectorAll('#plan .nt-col.over').forEach(x => x.classList.remove('over')); });
-document.addEventListener('dragover', e => { const col = e.target.closest && e.target.closest('#plan [data-drop]'); if (!col) return; e.preventDefault(); document.querySelectorAll('#plan .nt-col.over').forEach(x => x !== col && x.classList.remove('over')); col.classList.add('over'); });
+document.addEventListener('dragend', e => { const c = e.target.closest && e.target.closest('#plan [data-drag]'); if (c) c.classList.remove('dragging'); document.querySelectorAll('#plan .nt-col.over,#plan .nt-seg.over').forEach(x => x.classList.remove('over')); });
+document.addEventListener('dragover', e => { const sg = e.target.closest && e.target.closest('#plan [data-drop-area]'); if (sg) { e.preventDefault(); document.querySelectorAll('#plan .nt-seg.over').forEach(x => x !== sg && x.classList.remove('over')); sg.classList.add('over'); return; } const col = e.target.closest && e.target.closest('#plan [data-drop]'); if (!col) return; e.preventDefault(); document.querySelectorAll('#plan .nt-col.over').forEach(x => x !== col && x.classList.remove('over')); col.classList.add('over'); });
 document.addEventListener('drop', e => {
+  const sg = e.target.closest && e.target.closest('#plan [data-drop-area]'); if (sg) { e.preventDefault(); const id = e.dataTransfer.getData('text/plain'); if (!id) return; const kids = PL.items.filter(q => q.kind === 'task' && q.goal_id === id); Promise.all([plSave(id, { area: sg.dataset.dropArea || null })].concat(kids.map(k => plSave(k.id, { area: sg.dataset.dropArea || null })))).then(plRender); return; }
   const col = e.target.closest && e.target.closest('#plan [data-drop]'); if (!col) return; e.preventDefault();
   const id = e.dataTransfer.getData('text/plain'), val = col.dataset.drop; if (!id) return;
   plSave(id, val === 'done' ? { done: true, done_at: new Date().toISOString(), progress: 100 } : { done: false, done_at: null, progress: val === 'doing' ? 50 : 0 }).then(plRender);
