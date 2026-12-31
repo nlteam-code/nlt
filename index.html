@@ -604,6 +604,7 @@ table.fin td.fxln:hover{color:var(--acc)}
 #plan .nt-ib{padding:12px 14px 14px;display:flex;flex-direction:column;gap:6px;flex:1}#plan .nt-it{font-weight:800;font-size:16px;outline:none}#plan .nt-itx{font-size:14px;color:var(--ink);opacity:.85;outline:none;white-space:pre-wrap;min-height:40px;flex:1}#plan .nt-itx:empty:before{content:attr(data-ph);color:var(--mute)}
 #plan .nt-idea .nt-x{color:#fff;opacity:.0}#plan .nt-idea-add{min-height:190px}
 @media(max-width:860px){#plan .nt-board{grid-template-columns:minmax(0,1fr)}#plan .nt-head h1{font-size:26px}}
+#plan .nt-sec h2,#plan .nt-head h1{color:var(--ink);font-family:inherit;text-transform:none;letter-spacing:-.3px}#plan .nt-views button{color:var(--ink)}#plan .nt-gallery .pl-gn{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}#plan .nt-gallery .pl-gn:focus{display:block;-webkit-line-clamp:unset}#plan .nt-gallery .pl-goal{background:var(--card);box-shadow:var(--sh);border-top:4px solid var(--c)}
 #plan{--pl-r:18px}
 #plan .pl-nav{display:flex;flex-wrap:wrap;gap:6px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:999px;padding:5px;margin-bottom:12px;box-shadow:var(--sh)}
 #plan .pl-nav>button{border:0;border-radius:999px;padding:9px 16px;font-weight:600;background:transparent;min-height:40px}
@@ -3311,7 +3312,7 @@ function plRender() {
   /* карта на цел */
   const goalCard = g => { const p = gPct(g), [d, n] = gStat(g.id), a = PL_A[g.area] || ['', '', '#8a94a3'], cur = plCur(g), u = g.unit || (/rev|pay|capital/.test(g.metric || '') ? '€' : ''), left = Math.max(0, +g.target - cur), mL = mLeftOf(g);
     return `<div class="pl-goal${g.done ? ' done' : ''}" style="--c:${a[2]}">
-      <div class="pl-gtop">${plArea(g.area)}<span class="pl-act"><button data-pl="done" data-id="${g.id}" title="${g.done ? 'Отвори отново' : 'Постигната'}" aria-label="Постигната">${g.done ? '↺' : '✓'}</button><button data-pl="del" data-id="${g.id}" title="Изтрий" aria-label="Изтрий">✕</button></span></div>
+      <div class="pl-gtop"><select class="nt-sel" data-plsel="area" data-id="${g.id}" aria-label="Област" style="--c:${a[2]}">${opt('', '— област')}${PL_ALL.map(z => opt(z[0], z[1], g.area === z[0])).join('')}</select><span class="pl-act"><button data-pl="done" data-id="${g.id}" title="${g.done ? 'Отвори отново' : 'Постигната'}" aria-label="Постигната">${g.done ? '↺' : '✓'}</button><button data-pl="del" data-id="${g.id}" title="Изтрий" aria-label="Изтрий">✕</button></span></div>
       <div class="pl-gmid"><div class="pl-gring" style="color:${a[2]}">${plRing(p, a[2], 84)}</div><div style="min-width:0;flex:1">
         <div class="pl-gt" contenteditable="true" data-plf="title" data-id="${g.id}">${esc(g.title)}</div>
         ${+g.target ? `<div class="pl-amt"><b>${g.metric ? plNum(cur) : `<span contenteditable="true" class="pl-num" data-plf="current" data-id="${g.id}">${plNum(cur)}</span>`}</b> / <span contenteditable="true" class="pl-num" data-plf="target" data-id="${g.id}">${plNum(g.target)}</span> ${esc(u)}</div>` : ''}
