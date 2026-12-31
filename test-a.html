@@ -3135,24 +3135,24 @@ async function plSnap() {
 }
 async function planView() {
   if (!S.owner) { S.tab = 'week'; return renderStaff(); }
-  loadMain(); await plLoad(); plSnap(); plRender();
+  loadMain(); await plLoad(); await plSnap(); plRender();
 }
 /* ---- диаграми (SVG) ---- */
-function plRing(pct, col, size, label, sub) {
+function plRing(pct, col, size, label, sub, track) {
   const r = size / 2 - 9, c = 2 * Math.PI * r, p = Math.max(0, Math.min(100, pct));
-  return `<svg width="${size}" height="${size}" viewBox="0 0 ${size} ${size}" role="img" aria-label="${p}%"><circle cx="${size / 2}" cy="${size / 2}" r="${r}" fill="none" stroke="var(--grp)" stroke-width="12"/><circle cx="${size / 2}" cy="${size / 2}" r="${r}" fill="none" stroke="${col}" stroke-width="12" stroke-linecap="round" stroke-dasharray="${(c * p / 100).toFixed(1)} ${c.toFixed(1)}" transform="rotate(-90 ${size / 2} ${size / 2})"/><text x="50%" y="${sub ? '47%' : '53%'}" text-anchor="middle" dominant-baseline="middle" fill="currentColor" font-weight="800" font-size="${size / 4.6}">${label ?? p + '%'}</text>${sub ? `<text x="50%" y="66%" text-anchor="middle" fill="currentColor" opacity=".6" font-size="${size / 12}">${esc(sub)}</text>` : ''}</svg>`;
+  return `<svg width="${size}" height="${size}" viewBox="0 0 ${size} ${size}" role="img" aria-label="${p}%"><circle cx="${size / 2}" cy="${size / 2}" r="${r}" fill="none" stroke="${track || 'var(--grp)'}" stroke-width="12"/><circle cx="${size / 2}" cy="${size / 2}" r="${r}" fill="none" stroke="${col}" stroke-width="12" stroke-linecap="round" stroke-dasharray="${(c * p / 100).toFixed(1)} ${c.toFixed(1)}" transform="rotate(-90 ${size / 2} ${size / 2})"/><text x="50%" y="${sub ? '47%' : '53%'}" text-anchor="middle" dominant-baseline="middle" fill="currentColor" style="font-size:${(size / 4.6).toFixed(0)}px;font-weight:800">${label ?? p + '%'}</text>${sub ? `<text x="50%" y="66%" text-anchor="middle" fill="currentColor" opacity=".7" style="font-size:${Math.max(10, size / 12).toFixed(0)}px">${esc(sub)}</text>` : ''}</svg>`;
 }
 function plDonut(segs, size, center, sub) {
   const tot = segs.reduce((a, s) => a + s.v, 0) || 1, r = size / 2 - 14, c = 2 * Math.PI * r; let off = 0;
   const arcs = segs.filter(s => s.v > 0).map(s => { const len = c * s.v / tot, el = `<circle cx="${size / 2}" cy="${size / 2}" r="${r}" fill="none" stroke="${s.c}" stroke-width="22" stroke-dasharray="${Math.max(0, len - 2).toFixed(1)} ${c.toFixed(1)}" stroke-dashoffset="${(-off).toFixed(1)}" transform="rotate(-90 ${size / 2} ${size / 2})"><title>${esc(s.l)}: ${plNum(s.v)}</title></circle>`; off += len; return el; }).join('');
-  return `<svg width="${size}" height="${size}" viewBox="0 0 ${size} ${size}" role="img" aria-label="${esc(center || '')}"><circle cx="${size / 2}" cy="${size / 2}" r="${r}" fill="none" stroke="var(--grp)" stroke-width="22"/>${arcs}<text x="50%" y="47%" text-anchor="middle" dominant-baseline="middle" fill="currentColor" font-weight="800" font-size="${size / 8}">${esc(center || '')}</text>${sub ? `<text x="50%" y="62%" text-anchor="middle" fill="currentColor" opacity=".6" font-size="${size / 15}">${esc(sub)}</text>` : ''}</svg>`;
+  return `<svg width="${size}" height="${size}" viewBox="0 0 ${size} ${size}" role="img" aria-label="${esc(center || '')}"><circle cx="${size / 2}" cy="${size / 2}" r="${r}" fill="none" stroke="var(--grp)" stroke-width="22"/>${arcs}<text x="50%" y="47%" text-anchor="middle" dominant-baseline="middle" fill="currentColor" style="font-size:${(size / 8).toFixed(0)}px;font-weight:800">${esc(center || '')}</text>${sub ? `<text x="50%" y="62%" text-anchor="middle" fill="currentColor" opacity=".6" style="font-size:${Math.max(10, size / 15).toFixed(0)}px">${esc(sub)}</text>` : ''}</svg>`;
 }
 function plLegend(segs, fmt) { const tot = segs.reduce((a, s) => a + s.v, 0) || 1; return `<div class="pl-leg">${segs.filter(s => s.v > 0).map(s => `<div><i style="background:${s.c}"></i><span>${esc(s.l)}</span><b>${fmt ? fmt(s.v) : plNum(s.v)}</b><em>${Math.round(s.v / tot * 100)}%</em></div>`).join('')}</div>`; }
 function plBars(cur, prev, opts = {}) {
   const W = 640, H = opts.h || 200, P = 28, max = Math.max(1, ...cur, ...prev, opts.line || 0) * 1.1, bw = (W - P * 2) / 12;
   const yv = v => H - 22 - (v / max) * (H - 40);
-  const bars = cur.map((v, i) => { const x = P + i * bw; return `${prev[i] ? `<rect x="${(x + bw * .14).toFixed(1)}" y="${yv(prev[i]).toFixed(1)}" width="${(bw * .32).toFixed(1)}" height="${(H - 22 - yv(prev[i])).toFixed(1)}" rx="3" fill="var(--grp-b)" opacity=".35"><title>${PL_M[i]} ${opts.prevL || ''}: ${plNum(prev[i])}</title></rect>` : ''}${v ? `<rect x="${(x + bw * .48).toFixed(1)}" y="${yv(v).toFixed(1)}" width="${(bw * .36).toFixed(1)}" height="${(H - 22 - yv(v)).toFixed(1)}" rx="3" fill="${opts.col || 'var(--acc)'}"><title>${PL_M[i]} ${opts.curL || ''}: ${plNum(v)}</title></rect>` : ''}<text x="${(x + bw / 2).toFixed(1)}" y="${H - 6}" text-anchor="middle" font-size="11" fill="currentColor" opacity=".6">${PL_M[i]}</text>`; }).join('');
-  const line = opts.line ? `<line x1="${P}" x2="${W - P}" y1="${yv(opts.line).toFixed(1)}" y2="${yv(opts.line).toFixed(1)}" stroke="${opts.col || 'var(--acc)'}" stroke-dasharray="6 5" opacity=".8"/><text x="${W - P}" y="${(yv(opts.line) - 6).toFixed(1)}" text-anchor="end" font-size="11" fill="currentColor">цел/месец ${plK(opts.line)}</text>` : '';
+  const bars = cur.map((v, i) => { const x = P + i * bw; return `${prev[i] ? `<rect x="${(x + bw * .14).toFixed(1)}" y="${yv(prev[i]).toFixed(1)}" width="${(bw * .32).toFixed(1)}" height="${(H - 22 - yv(prev[i])).toFixed(1)}" rx="3" fill="var(--grp-b)" opacity=".35"><title>${PL_M[i]} ${opts.prevL || ''}: ${plNum(prev[i])}</title></rect>` : ''}${v ? `<rect x="${(x + bw * .48).toFixed(1)}" y="${yv(v).toFixed(1)}" width="${(bw * .36).toFixed(1)}" height="${(H - 22 - yv(v)).toFixed(1)}" rx="3" fill="${opts.col || 'var(--acc)'}"><title>${PL_M[i]} ${opts.curL || ''}: ${plNum(v)}</title></rect>` : ''}<text x="${(x + bw / 2).toFixed(1)}" y="${H - 6}" text-anchor="middle" fill="currentColor" style="font-size:11px" opacity=".6">${PL_M[i]}</text>`; }).join('');
+  const line = opts.line ? `<line x1="${P}" x2="${W - P}" y1="${yv(opts.line).toFixed(1)}" y2="${yv(opts.line).toFixed(1)}" stroke="${opts.col || 'var(--acc)'}" stroke-dasharray="6 5" opacity=".8"/><text x="${W - P}" y="${(yv(opts.line) - 6).toFixed(1)}" text-anchor="end" fill="currentColor" style="font-size:11px">цел/месец ${plK(opts.line)}</text>` : '';
   return `<svg class="pl-svg" viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(opts.aria || 'По месеци')}"><line x1="${P}" x2="${W - P}" y1="${H - 22}" y2="${H - 22}" stroke="var(--line)"/>${bars}${line}</svg>`;
 }
 function plTrack(goal) {
@@ -3165,12 +3165,12 @@ function plTrack(goal) {
   const pts = snaps.map(s => [xv(s.due), yv(+s.current)]); const nowV = plCur(goal); if (!pts.length || Math.abs(pts[pts.length - 1][1] - yv(nowV)) > .5) pts.push([xv(t), yv(nowV)]);
   const v0 = snaps[0] ? +snaps[0].current : nowV;
   const months = []; for (let d = new Date(start); d <= new Date(end); d.setMonth(d.getMonth() + 1)) months.push(new Date(d));
-  const ticks = months.filter((_, i) => months.length <= 12 || i % 2 === 0).map(d => `<text x="${xv(ymd(d)).toFixed(1)}" y="${H - 8}" text-anchor="middle" font-size="11" fill="currentColor" opacity=".6">${PL_M[d.getMonth()]}</text>`).join('');
+  const ticks = months.filter((_, i) => months.length <= 12 || i % 2 === 0).map(d => `<text x="${xv(ymd(d)).toFixed(1)}" y="${H - 8}" text-anchor="middle" fill="currentColor" style="font-size:11px" opacity=".6">${PL_M[d.getMonth()]}</text>`).join('');
   const path = pts.map((p, i) => (i ? 'L' : 'M') + p[0].toFixed(1) + ' ' + p[1].toFixed(1)).join(' ');
   const area = path + ` L${pts[pts.length - 1][0].toFixed(1)} ${H - 26} L${pts[0][0].toFixed(1)} ${H - 26} Z`;
   return `<svg class="pl-svg" viewBox="0 0 ${W} ${H}" role="img" aria-label="Капитал спрямо нужния темп">
     <defs><linearGradient id="plg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e0a82e" stop-opacity=".45"/><stop offset="1" stop-color="#e0a82e" stop-opacity="0"/></linearGradient></defs>
-    <line x1="${P}" x2="${W - P}" y1="${yv(+goal.target).toFixed(1)}" y2="${yv(+goal.target).toFixed(1)}" stroke="var(--ok)" stroke-dasharray="3 4"/><text x="${P}" y="${(yv(+goal.target) - 6).toFixed(1)}" font-size="11" fill="currentColor">цел ${plK(goal.target)} €</text>
+    <line x1="${P}" x2="${W - P}" y1="${yv(+goal.target).toFixed(1)}" y2="${yv(+goal.target).toFixed(1)}" stroke="var(--ok)" stroke-dasharray="3 4"/><text x="${P}" y="${(yv(+goal.target) - 6).toFixed(1)}" fill="currentColor" style="font-size:11px">цел ${plK(goal.target)} €</text>
     <line x1="${xv(start).toFixed(1)}" y1="${yv(v0).toFixed(1)}" x2="${xv(end).toFixed(1)}" y2="${yv(+goal.target).toFixed(1)}" stroke="currentColor" opacity=".35" stroke-dasharray="6 5"/>
     <path d="${area}" fill="url(#plg)"/><path d="${path}" fill="none" stroke="#e0a82e" stroke-width="3" stroke-linejoin="round"/>
     ${pts.map(p => `<circle cx="${p[0].toFixed(1)}" cy="${p[1].toFixed(1)}" r="4" fill="#e0a82e"/>`).join('')}
@@ -3236,7 +3236,7 @@ function plRender() {
       <div class="pl-hsub">Остават <b>${plNum(Math.max(0, heroGoal.target - plCur(heroGoal)))} €</b> · нужни <b>${(Math.max(0, heroGoal.target - plCur(heroGoal)) / mLeftOf(heroGoal)).toLocaleString('bg-BG', { maximumFractionDigits: 0 })} €/месец</b>${heroGoal.due ? ` до ${plDate(heroGoal.due)}.${heroGoal.due.slice(2, 4)}` : ''}</div>`
       : `<div class="pl-hsub">Добави финансова цел с число и срок — тук ще виждаш колко ти остава и какъв темп ти трябва.</div>`}
     </div>
-    <div class="pl-hr">${plRing(hp, '#fff', 150, hp + '%', heroGoal ? 'събрани' : 'среден прогрес')}</div></div>`;
+    <div class="pl-hr">${plRing(hp, '#fff', 150, hp + '%', heroGoal ? 'събрани' : 'среден прогрес', 'rgba(255,255,255,.22)')}</div></div>`;
   const kpis = `<div class="pl-kpi">
     <div class="pl-k" style="--c:#e0a82e"><span>Капитал</span><b>${plK(PL.met.capital)} €</b><em>в брой + сметки</em></div>
     <div class="pl-k" style="--c:#2fbf71"><span>Изработено ${y}</span><b>${plK(PL.met.rev)} €</b><em>${y - 1}: ${plK(PL.mon.prev.reduce((a, b) => a + b, 0))} €</em></div>
