@@ -574,34 +574,66 @@ table.fin td.fxln:hover{color:var(--acc)}
 .nt-li:before{content:'';position:absolute;left:4px;top:15px;width:6px;height:6px;border-radius:50%;background:var(--c-coral,var(--acc))}
 .nt-p{font-size:14px;color:var(--c-mute,var(--mute));margin:6px 0}
 .ld-dot{display:inline-block;min-width:18px;padding:0 5px;border-radius:9px;background:var(--bad,#eb4c51);color:#fff;font-size:11px;line-height:18px;text-align:center;margin-left:4px}.ld-r{display:flex;gap:10px;align-items:center;padding:10px 0;border-top:1px solid var(--line);flex-wrap:wrap}.ld-b{display:flex;gap:6px;flex-wrap:wrap}
-#plan .pl-cap{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin-top:10px}#plan .pl-cap table{width:100%;border-collapse:collapse;margin-bottom:6px}#plan .pl-cap td,#plan .pl-cap th{padding:6px 4px;border-top:1px solid var(--line);text-align:left}#plan .pl-cap th{font-size:12px;color:var(--mute);font-weight:600;border-top:0}#plan .pl-ch{font-weight:600}#plan .pl-num{display:inline-block;min-width:30px;outline:none}#plan .pl-cap td button{min-width:28px;min-height:28px;padding:0 6px}
-@media(max-width:760px){#plan .pl-cap{grid-template-columns:minmax(0,1fr)}}
-#plan .pl-gx{display:contents}#plan .pl-gx[hidden]{display:none}#plan .pl-amt{font-size:15px}#plan .pl-amt b{font-size:20px}
-#plan .pl-fin{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}#plan .pl-fin>div{display:flex;flex-direction:column;gap:2px}#plan .pl-fin b{font-size:22px}
-@media(max-width:760px){#plan .pl-fin{grid-template-columns:repeat(2,minmax(0,1fr))}}
-#plan .pl-head{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:14px}
+#plan{--pl-r:18px}
+#plan .pl-nav{display:flex;flex-wrap:wrap;gap:6px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:999px;padding:5px;margin-bottom:12px;box-shadow:var(--sh)}
+#plan .pl-nav>button{border:0;border-radius:999px;padding:9px 16px;font-weight:600;background:transparent;min-height:40px}
+#plan .pl-nav>button.on{background:var(--ink);color:var(--card)}
+#plan .pl-years{margin-left:auto;display:flex;gap:4px}#plan .pl-years button{border-radius:999px;padding:6px 12px;min-height:36px}#plan .pl-years button.on{background:var(--acc);color:#fff;border-color:var(--acc)}
+#plan .pl-add{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:var(--pl-r);padding:10px;box-shadow:var(--sh)}
+#plan .pl-add #pl-t{flex:1 1 240px;min-width:0}#plan .pl-kseg{margin:0}
+#plan .pl-hero{position:relative;overflow:hidden;display:flex;flex-wrap:wrap;gap:20px;align-items:center;justify-content:space-between;padding:26px 28px;border-radius:24px;margin-bottom:14px;color:#fff;background:radial-gradient(120% 140% at 100% 0%,#f48460 0%,rgba(244,132,96,0) 45%),linear-gradient(135deg,#eb4c51 0%,#9b2d4f 48%,#262d38 100%);box-shadow:0 18px 40px rgba(235,76,81,.25)}
+#plan .pl-hero:after{content:"";position:absolute;right:-60px;bottom:-80px;width:260px;height:260px;border-radius:50%;border:40px solid rgba(255,255,255,.06)}
+#plan .pl-hl{flex:1 1 320px;min-width:0;position:relative;z-index:1}#plan .pl-hr{position:relative;z-index:1}
+#plan .pl-eyebrow{font-size:12px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;opacity:.8}
+#plan .pl-hero h2{margin:6px 0 10px;font-size:30px;line-height:1.1;color:#fff}
+#plan .pl-hnum{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}#plan .pl-hnum b{font-size:40px;line-height:1}#plan .pl-hnum span{opacity:.8}
+#plan .pl-hbar{position:relative;height:12px;border-radius:8px;background:rgba(255,255,255,.2);margin:14px 0 10px}#plan .pl-hbar i{display:block;height:100%;border-radius:8px;background:linear-gradient(90deg,#ffd27a,#fff)}
+#plan .pl-hbar em{position:absolute;top:-5px;width:2px;height:22px;background:rgba(255,255,255,.75)}
+#plan .pl-hsub{font-size:14px;opacity:.95}
 #plan .pl-kpi{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-bottom:14px}
-#plan .pl-kpi .card{display:flex;flex-direction:column;gap:2px}#plan .pl-kpi b{font-size:26px;line-height:1.2}
-#plan .pl-add{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px;align-items:center}#plan .pl-add #pl-t{flex:1 1 260px;min-width:0}
-#plan .pl-ar{display:inline-block;font-size:11px;font-weight:600;padding:2px 8px;border-radius:999px;color:var(--c);background:color-mix(in srgb,var(--c) 15%,transparent)}
-#plan .pl-goals{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:10px}
-#plan .pl-goal{border:1px solid var(--line);border-top:3px solid var(--c);border-radius:10px;padding:12px;display:flex;flex-direction:column;gap:6px}
+#plan .pl-k{position:relative;overflow:hidden;background:var(--card);border:1px solid var(--line);border-radius:var(--pl-r);padding:14px 16px;display:flex;flex-direction:column;gap:3px;box-shadow:var(--sh)}
+#plan .pl-k:before{content:"";position:absolute;inset:0 0 auto 0;height:4px;background:var(--c)}
+#plan .pl-k:after{content:"";position:absolute;right:-30px;top:-30px;width:90px;height:90px;border-radius:50%;background:var(--c);opacity:.09}
+#plan .pl-k span{font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--mute)}#plan .pl-k b{font-size:28px;line-height:1.15}#plan .pl-k em{font-style:normal;font-size:13px;color:var(--mute)}
+#plan .card{border-radius:var(--pl-r);box-shadow:var(--sh);margin-bottom:14px}
+#plan .pl-2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}#plan .pl-2>.card{margin-bottom:14px}
+#plan .pl-sh{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px}#plan .pl-sh h3{margin:0;display:flex;align-items:center;gap:8px}#plan .pl-sh>:last-child:not(h3){margin-left:auto}#plan .pl-sh .pl-big,#plan .pl-sh>b{font-size:22px}
+#plan .pl-dot{width:10px;height:10px;border-radius:50%;background:var(--c);display:inline-block}
+#plan .pl-sub{border-left:0;position:relative;overflow:hidden}#plan .pl-sub:before{content:"";position:absolute;left:0;top:0;bottom:0;width:5px;background:var(--c)}
+#plan .pl-svg{width:100%;height:auto;display:block;color:var(--ink)}
+#plan .pl-leg{display:flex;flex-direction:column;gap:6px;flex:1;min-width:180px}#plan .pl-leg div{display:grid;grid-template-columns:12px 1fr auto 40px;gap:8px;align-items:center;font-size:13px}#plan .pl-leg i{width:12px;height:12px;border-radius:4px}#plan .pl-leg em{font-style:normal;color:var(--mute);text-align:right}
+#plan .pl-leg2{display:flex;gap:16px;flex-wrap:wrap;font-size:12px;color:var(--mute);margin-top:6px}#plan .pl-leg2 i{display:inline-block;width:14px;height:6px;border-radius:3px;margin-right:6px;vertical-align:middle}#plan .pl-leg2 i.dash{background:repeating-linear-gradient(90deg,var(--mute) 0 4px,transparent 4px 8px)}
+#plan .pl-capd{display:flex;gap:18px;align-items:center;flex-wrap:wrap;color:var(--ink)}
+#plan .pl-capg{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:22px;align-items:start}
+#plan .pl-capcard table{width:100%;border-collapse:collapse;margin-bottom:6px}#plan .pl-capcard td,#plan .pl-capcard th{padding:6px 4px;border-top:1px solid var(--line);text-align:left}#plan .pl-capcard th{font-size:12px;color:var(--mute);font-weight:600;border-top:0}#plan .pl-capcard td button{min-width:28px;min-height:28px;padding:0 6px}
+#plan .pl-ch{font-weight:700;margin-bottom:4px}#plan .pl-num{display:inline-block;min-width:30px;outline:none;border-bottom:1px dashed var(--line)}
+#plan .pl-ar{display:inline-block;font-size:11px;font-weight:700;padding:3px 9px;border-radius:999px;color:var(--c);background:color-mix(in srgb,var(--c) 16%,transparent)}
+#plan .pl-goals{display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:12px}
+#plan .pl-goal{position:relative;border:1px solid var(--line);border-radius:16px;padding:14px;display:flex;flex-direction:column;gap:10px;background:linear-gradient(160deg,color-mix(in srgb,var(--c) 10%,transparent),transparent 60%)}
 #plan .pl-goal.done{opacity:.6}#plan .pl-goal.done .pl-gt{text-decoration:line-through}
-#plan .pl-gtop,#plan .pl-gb{display:flex;justify-content:space-between;align-items:center;gap:6px}
-#plan .pl-gt{font-weight:700;font-size:16px;outline:none}#plan .pl-gn{font-size:13px;outline:none;min-height:18px}
+#plan .pl-gtop,#plan .pl-gb{display:flex;justify-content:space-between;align-items:center;gap:6px}#plan .pl-gb{font-size:12px}#plan .pl-gbr{display:flex;gap:4px;align-items:center}
+#plan .pl-gmid{display:flex;gap:14px;align-items:center}#plan .pl-gring svg{display:block}
+#plan .pl-gt{font-weight:800;font-size:17px;outline:none;line-height:1.2}#plan .pl-gn{font-size:13px;outline:none;min-height:18px;margin-top:4px}
+#plan .pl-amt{font-size:14px;margin-top:4px}#plan .pl-amt b{font-size:20px}
+#plan .pl-pace{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;font-size:13px;background:var(--grp);border-radius:10px;padding:8px 10px}
 #plan [contenteditable]:focus{background:var(--grp);border-radius:4px}#plan .pl-gn:empty:before{content:attr(data-ph);opacity:.6}
-#plan .pl-bar{height:8px;background:var(--grp);border-radius:6px;overflow:hidden}#plan .pl-bar i{display:block;height:100%;background:var(--c)}
-#plan .pl-act button,#plan .pl-gb button,#plan .pl-task>button:last-child,#plan .pl-note button{min-width:32px;min-height:32px;padding:2px 8px}
-#plan .pl-months{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:6px}
-#plan .pl-mo{display:flex;flex-direction:column;align-items:flex-start;gap:2px;padding:8px;position:relative;overflow:hidden;text-align:left}
-#plan .pl-mo i{position:absolute;left:0;bottom:0;height:3px;background:var(--ok)}#plan .pl-mo.cur{border-color:var(--acc)}#plan .pl-mo.on{background:var(--grp)}
-#plan .pl-task{display:flex;align-items:center;gap:10px;padding:8px 0;border-top:1px solid var(--line)}
+#plan .pl-act button,#plan .pl-gbr button,#plan .pl-task>button:last-child,#plan .pl-note button{min-width:32px;min-height:32px;padding:2px 8px}
+#plan .pl-rings{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:10px}#plan .pl-rings>div{display:flex;flex-direction:column;align-items:center;gap:4px;text-align:center}#plan .pl-rings span{color:var(--ink);font-size:12px;font-weight:600;line-height:1.25}
+#plan .pl-mbar{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:6px}
+#plan .pl-mbar button{display:flex;flex-direction:column;align-items:center;gap:4px;padding:8px 2px;border-radius:12px;background:transparent}
+#plan .pl-mbar button.on{background:var(--grp)}#plan .pl-mbar button.cur em{color:var(--acc);font-weight:700}
+#plan .pl-col{display:flex;flex-direction:column-reverse;width:60%;height:110px;border-radius:8px;background:var(--grp);overflow:hidden}
+#plan .pl-col i{display:block;width:100%}#plan .pl-col i.d{background:var(--ok)}#plan .pl-col i.o{background:#7c6cf0}#plan .pl-col i.o.late{background:var(--bad)}
+#plan .pl-mbar em{font-style:normal;font-size:12px;color:var(--mute)}#plan .pl-mbar b{font-size:12px;min-height:15px}
+#plan .pl-task{display:flex;align-items:center;gap:10px;padding:9px 0;border-top:1px solid var(--line)}
 #plan .pl-task.done .pl-tb>div:first-child{text-decoration:line-through;opacity:.6}
-#plan .pl-ck{width:28px;height:28px;min-width:28px;border-radius:8px;padding:0;font-weight:700}#plan .pl-task.done .pl-ck{background:var(--ok);border-color:var(--ok);color:#fff}
-#plan .pl-tb{flex:1;min-width:0}#plan .pl-tb>div:first-child{outline:none}#plan .pl-tm{display:flex;gap:8px;flex-wrap:wrap;font-size:12px;margin-top:2px}
-#plan .pl-late{color:var(--bad);font-weight:600}#plan .pl-dt{width:140px}
-#plan .pl-note{display:flex;gap:10px;align-items:flex-start;padding:8px 0;border-top:1px solid var(--line)}#plan .pl-note>div{flex:1;outline:none;white-space:pre-wrap}
-@media(max-width:760px){#plan .pl-kpi{grid-template-columns:repeat(2,minmax(0,1fr))}#plan .pl-months{grid-template-columns:repeat(4,minmax(0,1fr))}#plan .pl-dt{width:120px}}
+#plan .pl-ck{width:30px;height:30px;min-width:30px;border-radius:10px;padding:0;font-weight:800}#plan .pl-task.done .pl-ck{background:var(--ok);border-color:var(--ok);color:#fff}
+#plan .pl-tb{flex:1;min-width:0}#plan .pl-tb>div:first-child{outline:none;font-weight:600}#plan .pl-tm{display:flex;gap:8px;flex-wrap:wrap;font-size:12px;margin-top:3px;align-items:center}
+#plan .pl-late{color:var(--bad);font-weight:700}#plan .pl-dt{width:138px}
+#plan .pl-notes{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:12px}
+#plan .pl-note{position:relative;display:flex;flex-direction:column;gap:8px;padding:16px;border-radius:16px;min-height:120px;background:color-mix(in srgb,var(--c) 14%,var(--card));border:1px solid var(--line);box-shadow:var(--sh)}#plan .pl-note>div{flex:1;outline:none;white-space:pre-wrap;font-size:15px}#plan .pl-note button{position:absolute;top:8px;right:8px}
+#plan .chips button[style*="--c"].on{background:var(--c);border-color:var(--c);color:#fff}
+@media(max-width:860px){#plan .pl-kpi{grid-template-columns:repeat(2,minmax(0,1fr))}#plan .pl-2,#plan .pl-capg{grid-template-columns:minmax(0,1fr)}#plan .pl-hero h2{font-size:24px}#plan .pl-hnum b{font-size:32px}#plan .pl-years{margin-left:0}#plan .pl-mbar{gap:2px}#plan .pl-col{width:80%}#plan .pl-dt{width:120px}}
 </style>
 </head>
 <body>
@@ -3066,33 +3098,91 @@ async function pgvToggle(el) {
 /* ── Задачи: подновяване, следващ час, в риск (отмятат се) ── */
 const TSK = { rows: [], ok: true };
 /* ---- Личен планер (само собственик) ---- */
-const PL_AREAS = [['zala', 'Зала NLT', '#eb4c51'], ['biz', 'Бизнес', '#f48460'], ['fin', 'Финанси', '#d9a520'], ['sport', 'Тренировки и Хайрокс', '#2bb3a3'], ['brand', 'Личен бранд', '#7c6cf0'], ['fam', 'Семейство', '#e66fb3'], ['me', 'Лично', '#5b9be6']];
-const PL_A = Object.fromEntries(PL_AREAS.map(a => [a[0], a]));
+const PL_AREAS = [['zala', 'Зала NLT', '#eb4c51'], ['biz', 'Бизнес', '#f48460'], ['sport', 'Тренировки и Хайрокс', '#2bb3a3'], ['brand', 'Личен бранд', '#7c6cf0'], ['fam', 'Семейство', '#e66fb3'], ['me', 'Лично', '#5b9be6']];
+const PL_FIN = [['fin_cap', 'Капитал и спестявания', '#e0a82e'], ['fin_biz', 'Приходи на бизнеса', '#2fbf71'], ['fin_inv', 'Инвестиции', '#19a7ce'], ['fin_tax', 'Данъци и задължения', '#d0643b'], ['fin_pers', 'Лични разходи', '#b0845a']];
+const PL_ALL = PL_AREAS.concat(PL_FIN);
+const PL_A = Object.fromEntries(PL_ALL.map(a => [a[0], a]));
+const plIsFin = a => /^fin/.test(a || '');
 const PL_M = ['Яну', 'Фев', 'Мар', 'Апр', 'Май', 'Юни', 'Юли', 'Авг', 'Сеп', 'Окт', 'Ное', 'Дек'];
-const PL = { items: [], ok: true, met: {} };
-const PL_MET = [['', 'Ръчно'], ['rev', 'Изработено в залата (€)'], ['pay', 'Постъпили плащания (€)'], ['visits', 'Посещения в залата'], ['clients', 'Активни клиенти'], ['capital', 'Капитал (банкноти + сметки)']];
+const PL = { items: [], ok: true, met: {}, mon: { cur: [], prev: [] } };
+const PL_MET = [['', 'Ръчно'], ['capital', 'Капитал (банкноти + сметки)'], ['rev', 'Изработено в залата (€)'], ['pay', 'Постъпили плащания (€)'], ['visits', 'Посещения в залата'], ['clients', 'Активни клиенти']];
 const plNum = v => (Math.round(+v || 0)).toLocaleString('bg-BG');
+const plK = v => { v = +v || 0; return Math.abs(v) >= 1e6 ? (v / 1e6).toLocaleString('bg-BG', { maximumFractionDigits: 1 }) + ' млн' : Math.abs(v) >= 1e4 ? Math.round(v / 1e3) + ' хил' : plNum(v); };
 function plCur(g) { return g.metric && PL.met[g.metric] != null ? PL.met[g.metric] : (+g.current || 0); }
 function plArea(k) { const a = PL_A[k] || ['', 'Друго', '#8a94a3']; return `<span class="pl-ar" style="--c:${a[2]}">${esc(a[1])}</span>`; }
 function plDate(d) { if (!d) return ''; const [y, m, dd] = d.split('-'); return `${+dd}.${m}`; }
+function plCapItems(y) { return PL.items.filter(i => i.kind === 'cap' && i.unit !== 'snap' && (i.year || y) === y); }
+function plCapSum(y) { return plCapItems(y).reduce((a, i) => a + (i.unit === 'bill' ? (+i.target || 0) * (+i.current || 0) : (+i.current || 0)), 0); }
+function plRecap() { PL.met.capital = plCapSum(D.ply || 2027); }
 async function plLoad() {
   const { data, error } = await sb.from('owner_plan').select('*').order('sort', { ascending: true, nullsFirst: false }).order('created_at').limit(5000);
   PL.ok = !error; PL.err = error; PL.items = data || [];
-  const y = D.ply || 2027, met = { rev: 0, pay: 0, visits: 0 };
-  try { const r = await sb.rpc('dash_months', { from_m: y + '-01-01', to_m: y + '-12-01' }); (r.data || []).forEach(x => { met.rev += +x.done || 0; met.pay += +x.pay || 0; met.visits += +x.n_done || 0; }); } catch (e) { }
+  const old = PL.items.filter(i => i.area === 'fin'); if (old.length) { old.forEach(i => i.area = 'fin_cap'); sb.from('owner_plan').update({ area: 'fin_cap' }).in('id', old.map(i => i.id)).then(() => { }, () => { }); }
+  const y = D.ply || 2027, met = { rev: 0, pay: 0, visits: 0 }; PL.mon = { cur: Array(12).fill(0), prev: Array(12).fill(0) };
+  try {
+    const r = await sb.rpc('dash_months', { from_m: (y - 1) + '-01-01', to_m: y + '-12-01' });
+    (r.data || []).forEach(x => { const yy = +String(x.m).slice(0, 4), mm = +String(x.m).slice(5, 7) - 1; if (yy === y) { met.rev += +x.done || 0; met.pay += +x.pay || 0; met.visits += +x.n_done || 0; PL.mon.cur[mm] = +x.done || 0; } else if (yy === y - 1) PL.mon.prev[mm] = +x.done || 0; });
+  } catch (e) { }
   met.clients = (S.clients || []).filter(c => c.status === 'Active' && !c.massage_only).length;
-  met.capital = PL.items.filter(i => i.kind === 'cap' && (i.year || y) === y).reduce((a, i) => a + (i.unit === 'bill' ? (+i.target || 0) * (+i.current || 0) : (+i.current || 0)), 0);
-  PL.met = met;
+  PL.met = met; plRecap();
+}
+/* месечна снимка на капитала — за графиката */
+async function plSnap() {
+  const y = D.ply || 2027, m = today().slice(0, 7) + '-01', tot = plCapSum(y); if (!plCapItems(y).length) return;
+  const ex = PL.items.find(i => i.kind === 'cap' && i.unit === 'snap' && i.due === m && (i.year || y) === y);
+  if (ex) { if (+ex.current === tot) return; ex.current = tot; await sb.from('owner_plan').update({ current: tot }).eq('id', ex.id); }
+  else { const { data } = await sb.from('owner_plan').insert({ kind: 'cap', unit: 'snap', title: 'Салдо', due: m, current: tot, year: y }).select().single(); if (data) PL.items.push(data); }
 }
 async function planView() {
   if (!S.owner) { S.tab = 'week'; return renderStaff(); }
-  loadMain(); await plLoad(); plRender();
+  loadMain(); await plLoad(); await plSnap(); plRender();
 }
+/* ---- диаграми (SVG) ---- */
+function plRing(pct, col, size, label, sub, track) {
+  const r = size / 2 - 9, c = 2 * Math.PI * r, p = Math.max(0, Math.min(100, pct));
+  return `<svg width="${size}" height="${size}" viewBox="0 0 ${size} ${size}" role="img" aria-label="${p}%"><circle cx="${size / 2}" cy="${size / 2}" r="${r}" fill="none" stroke="${track || 'var(--grp)'}" stroke-width="12"/><circle cx="${size / 2}" cy="${size / 2}" r="${r}" fill="none" stroke="${col}" stroke-width="12" stroke-linecap="round" stroke-dasharray="${(c * p / 100).toFixed(1)} ${c.toFixed(1)}" transform="rotate(-90 ${size / 2} ${size / 2})"/><text x="50%" y="${sub ? '47%' : '53%'}" text-anchor="middle" dominant-baseline="middle" fill="currentColor" style="font-size:${(size / 4.6).toFixed(0)}px;font-weight:800">${label ?? p + '%'}</text>${sub ? `<text x="50%" y="66%" text-anchor="middle" fill="currentColor" opacity=".7" style="font-size:${Math.max(10, size / 12).toFixed(0)}px">${esc(sub)}</text>` : ''}</svg>`;
+}
+function plDonut(segs, size, center, sub) {
+  const tot = segs.reduce((a, s) => a + s.v, 0) || 1, r = size / 2 - 14, c = 2 * Math.PI * r; let off = 0;
+  const arcs = segs.filter(s => s.v > 0).map(s => { const len = c * s.v / tot, el = `<circle cx="${size / 2}" cy="${size / 2}" r="${r}" fill="none" stroke="${s.c}" stroke-width="22" stroke-dasharray="${Math.max(0, len - 2).toFixed(1)} ${c.toFixed(1)}" stroke-dashoffset="${(-off).toFixed(1)}" transform="rotate(-90 ${size / 2} ${size / 2})"><title>${esc(s.l)}: ${plNum(s.v)}</title></circle>`; off += len; return el; }).join('');
+  return `<svg width="${size}" height="${size}" viewBox="0 0 ${size} ${size}" role="img" aria-label="${esc(center || '')}"><circle cx="${size / 2}" cy="${size / 2}" r="${r}" fill="none" stroke="var(--grp)" stroke-width="22"/>${arcs}<text x="50%" y="47%" text-anchor="middle" dominant-baseline="middle" fill="currentColor" style="font-size:${(size / 8).toFixed(0)}px;font-weight:800">${esc(center || '')}</text>${sub ? `<text x="50%" y="62%" text-anchor="middle" fill="currentColor" opacity=".6" style="font-size:${Math.max(10, size / 15).toFixed(0)}px">${esc(sub)}</text>` : ''}</svg>`;
+}
+function plLegend(segs, fmt) { const tot = segs.reduce((a, s) => a + s.v, 0) || 1; return `<div class="pl-leg">${segs.filter(s => s.v > 0).map(s => `<div><i style="background:${s.c}"></i><span>${esc(s.l)}</span><b>${fmt ? fmt(s.v) : plNum(s.v)}</b><em>${Math.round(s.v / tot * 100)}%</em></div>`).join('')}</div>`; }
+function plBars(cur, prev, opts = {}) {
+  const W = 640, H = opts.h || 200, P = 28, max = Math.max(1, ...cur, ...prev, opts.line || 0) * 1.1, bw = (W - P * 2) / 12;
+  const yv = v => H - 22 - (v / max) * (H - 40);
+  const bars = cur.map((v, i) => { const x = P + i * bw; return `${prev[i] ? `<rect x="${(x + bw * .14).toFixed(1)}" y="${yv(prev[i]).toFixed(1)}" width="${(bw * .32).toFixed(1)}" height="${(H - 22 - yv(prev[i])).toFixed(1)}" rx="3" fill="var(--grp-b)" opacity=".35"><title>${PL_M[i]} ${opts.prevL || ''}: ${plNum(prev[i])}</title></rect>` : ''}${v ? `<rect x="${(x + bw * .48).toFixed(1)}" y="${yv(v).toFixed(1)}" width="${(bw * .36).toFixed(1)}" height="${(H - 22 - yv(v)).toFixed(1)}" rx="3" fill="${opts.col || 'var(--acc)'}"><title>${PL_M[i]} ${opts.curL || ''}: ${plNum(v)}</title></rect>` : ''}<text x="${(x + bw / 2).toFixed(1)}" y="${H - 6}" text-anchor="middle" fill="currentColor" style="font-size:11px" opacity=".6">${PL_M[i]}</text>`; }).join('');
+  const line = opts.line ? `<line x1="${P}" x2="${W - P}" y1="${yv(opts.line).toFixed(1)}" y2="${yv(opts.line).toFixed(1)}" stroke="${opts.col || 'var(--acc)'}" stroke-dasharray="6 5" opacity=".8"/><text x="${W - P}" y="${(yv(opts.line) - 6).toFixed(1)}" text-anchor="end" fill="currentColor" style="font-size:11px">цел/месец ${plK(opts.line)}</text>` : '';
+  return `<svg class="pl-svg" viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(opts.aria || 'По месеци')}"><line x1="${P}" x2="${W - P}" y1="${H - 22}" y2="${H - 22}" stroke="var(--line)"/>${bars}${line}</svg>`;
+}
+function plTrack(goal) {
+  /* капитал във времето спрямо нужния темп до целта */
+  const snaps = PL.items.filter(i => i.kind === 'cap' && i.unit === 'snap').sort((a, b) => a.due < b.due ? -1 : 1);
+  if (!goal || !+goal.target) return '';
+  const t = today(), start = snaps[0] ? snaps[0].due : t.slice(0, 7) + '-01', end = goal.due || ((D.ply || 2027) + '-12-31');
+  const ms = d => new Date(d.slice(0, 10)).getTime(), t0 = ms(start), t1 = Math.max(ms(end), t0 + 864e5);
+  const W = 640, H = 220, P = 34, max = +goal.target * 1.05, xv = d => P + (ms(d) - t0) / (t1 - t0) * (W - P * 2), yv = v => H - 26 - (v / max) * (H - 46);
+  const pts = snaps.map(s => [xv(s.due), yv(+s.current)]); const nowV = plCur(goal); if (!pts.length || Math.abs(pts[pts.length - 1][1] - yv(nowV)) > .5) pts.push([xv(t), yv(nowV)]);
+  const v0 = snaps[0] ? +snaps[0].current : nowV;
+  const months = []; for (let d = new Date(start); d <= new Date(end); d.setMonth(d.getMonth() + 1)) months.push(new Date(d));
+  const ticks = months.filter((_, i) => months.length <= 12 || i % 2 === 0).map(d => `<text x="${xv(ymd(d)).toFixed(1)}" y="${H - 8}" text-anchor="middle" fill="currentColor" style="font-size:11px" opacity=".6">${PL_M[d.getMonth()]}</text>`).join('');
+  const path = pts.map((p, i) => (i ? 'L' : 'M') + p[0].toFixed(1) + ' ' + p[1].toFixed(1)).join(' ');
+  const area = path + ` L${pts[pts.length - 1][0].toFixed(1)} ${H - 26} L${pts[0][0].toFixed(1)} ${H - 26} Z`;
+  return `<svg class="pl-svg" viewBox="0 0 ${W} ${H}" role="img" aria-label="Капитал спрямо нужния темп">
+    <defs><linearGradient id="plg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e0a82e" stop-opacity=".45"/><stop offset="1" stop-color="#e0a82e" stop-opacity="0"/></linearGradient></defs>
+    <line x1="${P}" x2="${W - P}" y1="${yv(+goal.target).toFixed(1)}" y2="${yv(+goal.target).toFixed(1)}" stroke="var(--ok)" stroke-dasharray="3 4"/><text x="${P}" y="${(yv(+goal.target) - 6).toFixed(1)}" fill="currentColor" style="font-size:11px">цел ${plK(goal.target)} €</text>
+    <line x1="${xv(start).toFixed(1)}" y1="${yv(v0).toFixed(1)}" x2="${xv(end).toFixed(1)}" y2="${yv(+goal.target).toFixed(1)}" stroke="currentColor" opacity=".35" stroke-dasharray="6 5"/>
+    <path d="${area}" fill="url(#plg)"/><path d="${path}" fill="none" stroke="#e0a82e" stroke-width="3" stroke-linejoin="round"/>
+    ${pts.map(p => `<circle cx="${p[0].toFixed(1)}" cy="${p[1].toFixed(1)}" r="4" fill="#e0a82e"/>`).join('')}
+    <line x1="${P}" x2="${W - P}" y1="${H - 26}" y2="${H - 26}" stroke="var(--line)"/>${ticks}</svg>
+    <div class="pl-leg2"><span><i style="background:#e0a82e"></i>капитал (записва се всеки месец)</span><span><i class="dash"></i>нужен темп до ${plDate(end)}.${end.slice(2, 4)}</span></div>`;
+}
+/* ---- изглед ---- */
 function plRender() {
   const m = $('#main'); if (!m) return;
-  if (!PL.ok) { m.innerHTML = `<div class="card"><h2>Планер</h2><div class="mute">Планерът още не е активиран в базата данни (${esc(PL.err?.message || '')}).</div></div>`; return; }
-  D.ply = D.ply || 2027; D.plf = D.plf || 'open';
-  const t = today(), y = D.ply, wkEnd = ymd(addDays(parse(t), 7));
+  if (!PL.ok) { m.innerHTML = `<div class="card"><h2>Планер</h2><div class="mute">Планерът не се зареди (${esc(PL.err?.message || '')}).</div></div>`; return; }
+  D.ply = D.ply || 2027; D.plf = D.plf || 'open'; D.plv = D.plv || 'ov';
+  const t = today(), y = D.ply, wkEnd = ymd(addDays(parse(t), 7)), v = D.plv;
   const all = PL.items.filter(i => (i.year || y) === y);
   const goals = all.filter(i => i.kind === 'goal'), tasks = all.filter(i => i.kind === 'task'), notes = all.filter(i => i.kind === 'note');
   const gName = Object.fromEntries(goals.map(g => [g.id, g.title]));
@@ -3100,80 +3190,114 @@ function plRender() {
   const gPct = g => { if (g.done) return 100; if (+g.target) return Math.max(0, Math.min(100, Math.round(plCur(g) / +g.target * 100))); const [d, n] = gStat(g.id); return n && !g.progress ? Math.round(d / n * 100) : (g.progress || 0); };
   const overdue = tasks.filter(x => !x.done && x.due && x.due < t), thisWk = tasks.filter(x => !x.done && x.due && x.due >= t && x.due <= wkEnd);
   const avg = goals.length ? Math.round(goals.reduce((s, g) => s + gPct(g), 0) / goals.length) : 0;
-  const yearPct = Math.round((Math.min(Math.max(parse(t) - new Date(y, 0, 1), 0), 365 * 864e5)) / (365 * 864e5) * 100);
-  let fl = tasks;
-  if (D.plf === 'open') fl = tasks.filter(x => !x.done); else if (D.plf === 'week') fl = thisWk.concat(overdue); else if (D.plf === 'late') fl = overdue; else if (D.plf === 'done') fl = tasks.filter(x => x.done);
-  if (D.plm) fl = fl.filter(x => x.due && +x.due.slice(5, 7) === D.plm);
-  if (D.pla) fl = fl.filter(x => x.area === D.pla);
-  fl = fl.slice().sort((a, b) => (a.done - b.done) || ((a.due || '9999') < (b.due || '9999') ? -1 : (a.due || '9999') > (b.due || '9999') ? 1 : 0));
-  const months = PL_M.map((n, i) => { const ts = tasks.filter(x => x.due && +x.due.slice(0, 4) === y && +x.due.slice(5, 7) === i + 1); const d = ts.filter(x => x.done).length; const late = ts.some(x => !x.done && x.due < t); return { n, i: i + 1, tot: ts.length, d, late, cur: +t.slice(0, 4) === y && +t.slice(5, 7) === i + 1 }; });
-  const opt = (v, l, s) => `<option value="${v}"${s ? ' selected' : ''}>${esc(l)}</option>`;
-  const goalCard = g => { const p = gPct(g), [d, n] = gStat(g.id), a = PL_A[g.area] || ['', '', '#8a94a3'];
+  const yearPct = Math.round(Math.min(Math.max(parse(t) - new Date(y, 0, 1), 0), 365 * 864e5) / (365 * 864e5) * 100);
+  const finGoals = goals.filter(g => plIsFin(g.area)), mainFin = finGoals.filter(g => +g.target && !g.done).sort((a, b) => (+b.target) - (+a.target))[0];
+  const opt = (val, l, sel) => `<option value="${val}"${sel ? ' selected' : ''}>${esc(l)}</option>`;
+  const areaOpts = sel => `${opt('', 'Област')}<optgroup label="Финанси">${PL_FIN.map(a => opt(a[0], a[1], sel === a[0])).join('')}</optgroup><optgroup label="Други">${PL_AREAS.map(a => opt(a[0], a[1], sel === a[0])).join('')}</optgroup>`;
+  const mLeftOf = g => g.due ? Math.max(1, (+g.due.slice(0, 4) - +t.slice(0, 4)) * 12 + +g.due.slice(5, 7) - +t.slice(5, 7)) : Math.max(1, 12 - (y === +t.slice(0, 4) ? +t.slice(5, 7) - 1 : y < +t.slice(0, 4) ? 12 : 0));
+  /* карта на цел */
+  const goalCard = g => { const p = gPct(g), [d, n] = gStat(g.id), a = PL_A[g.area] || ['', '', '#8a94a3'], cur = plCur(g), u = g.unit || (/rev|pay|capital/.test(g.metric || '') ? '€' : ''), left = Math.max(0, +g.target - cur), mL = mLeftOf(g);
     return `<div class="pl-goal${g.done ? ' done' : ''}" style="--c:${a[2]}">
       <div class="pl-gtop">${plArea(g.area)}<span class="pl-act"><button data-pl="done" data-id="${g.id}" title="${g.done ? 'Отвори отново' : 'Постигната'}" aria-label="Постигната">${g.done ? '↺' : '✓'}</button><button data-pl="del" data-id="${g.id}" title="Изтрий" aria-label="Изтрий">✕</button></span></div>
-      <div class="pl-gt" contenteditable="true" data-plf="title" data-id="${g.id}">${esc(g.title)}</div>
-      <div class="pl-gn mute" contenteditable="true" data-plf="notes" data-id="${g.id}" data-ph="Защо е важна и как ще я измеря…">${esc(g.notes || '')}</div>
-      ${+g.target ? (() => { const cur = plCur(g), u = g.unit || (/rev|pay/.test(g.metric || '') ? '€' : ''), left = Math.max(0, +g.target - cur), mLeft = g.due ? Math.max(1, (+g.due.slice(0, 4) - +t.slice(0, 4)) * 12 + +g.due.slice(5, 7) - +t.slice(5, 7)) : Math.max(1, 12 - (y === +t.slice(0, 4) ? +t.slice(5, 7) - 1 : y < +t.slice(0, 4) ? 12 : 0));
-        return `<div class="pl-amt"><b>${g.metric ? plNum(cur) : `<span contenteditable="true" data-plf="current" data-id="${g.id}">${plNum(cur)}</span>`}</b> / <span contenteditable="true" data-plf="target" data-id="${g.id}">${plNum(g.target)}</span> ${esc(u)}</div>
-        <div class="mute" style="font-size:12px">${g.metric ? 'автоматично: ' + esc((PL_MET.find(m => m[0] === g.metric) || ['', ''])[1]) : 'текущо — кликни и въведи'}${left > 0 && !g.done ? ` · остават ${plNum(left)} ${esc(u)} · ~${(left / mLeft).toLocaleString('bg-BG', { maximumFractionDigits: 2 })} ${esc(u)}/месец${g.due ? ' до ' + plDate(g.due) + '.' + g.due.slice(2, 4) : ''}` : ''}</div>`; })() : ''}
-      <div class="pl-bar"><i style="width:${p}%"></i></div>
-      <div class="pl-gb"><span><b>${p}%</b>${n ? ` · задачи ${d}/${n}` : ''}${g.due ? ` · до ${plDate(g.due)}` : ''}</span>${+g.target ? '<span></span>' : `<span><button data-pl="pg" data-v="-10" data-id="${g.id}" aria-label="Намали прогреса">−</button><button data-pl="pg" data-v="10" data-id="${g.id}" aria-label="Увеличи прогреса">+</button></span>`}</div>
+      <div class="pl-gmid"><div class="pl-gring" style="color:${a[2]}">${plRing(p, a[2], 84)}</div><div style="min-width:0;flex:1">
+        <div class="pl-gt" contenteditable="true" data-plf="title" data-id="${g.id}">${esc(g.title)}</div>
+        ${+g.target ? `<div class="pl-amt"><b>${g.metric ? plNum(cur) : `<span contenteditable="true" class="pl-num" data-plf="current" data-id="${g.id}">${plNum(cur)}</span>`}</b> / <span contenteditable="true" class="pl-num" data-plf="target" data-id="${g.id}">${plNum(g.target)}</span> ${esc(u)}</div>` : ''}
+        <div class="pl-gn mute" contenteditable="true" data-plf="notes" data-id="${g.id}" data-ph="Защо е важна и как ще я измеря…">${esc(g.notes || '')}</div></div></div>
+      ${+g.target && left > 0 && !g.done ? `<div class="pl-pace"><span>Остават <b>${plNum(left)} ${esc(u)}</b></span><span><b>${(left / mL).toLocaleString('bg-BG', { maximumFractionDigits: 0 })} ${esc(u)}</b>/месец · ${mL} мес.</span></div>` : ''}
+      <div class="pl-gb mute"><span>${g.metric ? '⟳ ' + esc((PL_MET.find(x => x[0] === g.metric) || ['', ''])[1]) : (n ? `задачи ${d}/${n}` : 'ръчен прогрес')}</span><span class="pl-gbr"><input type="date" class="pl-dt" data-plf="due" data-id="${g.id}" value="${g.due || ''}" aria-label="Срок">${+g.target ? '' : `<button data-pl="pg" data-v="-10" data-id="${g.id}" aria-label="Намали прогреса">−</button><button data-pl="pg" data-v="10" data-id="${g.id}" aria-label="Увеличи прогреса">+</button>`}</span></div>
     </div>`; };
   const taskRow = x => `<div class="pl-task${x.done ? ' done' : ''}">
       <button class="pl-ck" data-pl="done" data-id="${x.id}" aria-label="${x.done ? 'Отбележи като неизпълнена' : 'Отбележи като изпълнена'}">${x.done ? '✓' : ''}</button>
       <div class="pl-tb"><div contenteditable="true" data-plf="title" data-id="${x.id}">${esc(x.title)}</div>
-      <div class="pl-tm">${x.area ? plArea(x.area) : ''}${x.goal_id && gName[x.goal_id] ? `<span class="mute">→ ${esc(gName[x.goal_id])}</span>` : ''}${x.due ? `<span class="${!x.done && x.due < t ? 'pl-late' : 'mute'}">${!x.done && x.due < t ? 'закъсняла · ' : ''}${plDate(x.due)}</span>` : ''}</div></div>
+      <div class="pl-tm">${x.area ? plArea(x.area) : ''}${x.goal_id && gName[x.goal_id] ? `<span class="mute">→ ${esc(gName[x.goal_id])}</span>` : ''}${+x.target ? `<span class="mute">${plNum(x.target)} €</span>` : ''}${x.due ? `<span class="${!x.done && x.due < t ? 'pl-late' : 'mute'}">${!x.done && x.due < t ? 'закъсняла · ' : ''}${plDate(x.due)}</span>` : ''}</div></div>
       <input type="date" class="pl-dt" data-plf="due" data-id="${x.id}" value="${x.due || ''}" aria-label="Срок">
       <button data-pl="del" data-id="${x.id}" title="Изтрий" aria-label="Изтрий">✕</button></div>`;
-  m.innerHTML = `<div id="plan">
-  <div class="pl-head card">
-    <div><div class="mute" style="font-weight:600;letter-spacing:.06em;text-transform:uppercase;font-size:12px">Само за теб</div><h2 style="margin:2px 0 0">Планер ${y}</h2></div>
-    <div class="chips" style="margin:0">${[2026, 2027, 2028].map(v => `<button class="${v === y ? 'on' : ''}" data-pl="year" data-v="${v}">${v}</button>`).join('')}</div>
-  </div>
-  <div class="pl-kpi">
-    <div class="card"><span class="mute">Цели</span><b>${goals.filter(g => g.done || gPct(g) >= 100).length}/${goals.length}</b><span class="mute">постигнати</span></div>
-    <div class="card"><span class="mute">Среден прогрес</span><b>${avg}%</b><span class="mute">годината е минала ${yearPct}%</span></div>
-    <div class="card"><span class="mute">Задачи</span><b>${tasks.filter(x => x.done).length}/${tasks.length}</b><span class="mute">изпълнени</span></div>
-    <div class="card"><span class="mute">Тази седмица</span><b>${thisWk.length}</b><span class="${overdue.length ? 'pl-late' : 'mute'}">${overdue.length ? overdue.length + ' закъснели' : 'няма закъснели'}</span></div>
-  </div>
-  <form class="card pl-add" data-plform="1">
-    <select id="pl-k" aria-label="Вид">${opt('task', 'Задача', D.plk !== 'goal' && D.plk !== 'note')}${opt('goal', 'Цел', D.plk === 'goal')}${opt('note', 'Бележка / идея', D.plk === 'note')}</select>
-    <input id="pl-t" placeholder="Какво искаш да постигнеш или направиш?" aria-label="Текст" autocomplete="off">
-    <select id="pl-a" aria-label="Област">${opt('', 'Област')}${PL_AREAS.map(a => opt(a[0], a[1], D.plaa === a[0])).join('')}</select>
-    <select id="pl-g" aria-label="Към цел">${opt('', 'Към цел (по избор)')}${goals.filter(g => !g.done).map(g => opt(g.id, g.title.slice(0, 40))).join('')}</select>
-    <input id="pl-d" type="date" aria-label="Срок">
-    <span id="pl-gx" class="pl-gx"${D.plk === 'goal' ? '' : ' hidden'}><input id="pl-tg" type="number" min="0" step="any" placeholder="Цел (число), напр. 250000" aria-label="Целева стойност"><input id="pl-u" placeholder="€" aria-label="Мерна единица" style="width:60px"><select id="pl-m" aria-label="Как се следи">${PL_MET.map(m => opt(m[0], m[1])).join('')}</select></span>
-    <button class="pri" type="submit">Добави</button>
-  </form>
-  ${(() => { const fg = goals.filter(g => +g.target && (g.area === 'fin' || /rev|pay/.test(g.metric || ''))); return `<div class="card" style="margin-bottom:14px"><h3 style="margin-top:0">Финансови цели</h3>
-    <div class="pl-fin">${[['Изработено в залата', PL.met.rev], ['Постъпили плащания', PL.met.pay], ['Посещения', PL.met.visits, ''], ['Активни клиенти сега', PL.met.clients, '']].map(([l, v, u]) => `<div><span class="mute">${l} · ${y}</span><b>${plNum(v)}${u === '' ? '' : ' €'}</b></div>`).join('')}</div>
-    ${fg.length ? '' : '<div class="mute" style="margin-top:8px">Добави цел с вид „Цел“, област „Финанси“ и число — напр. „Оборот 2027“, цел 250000 €, следи „Изработено в залата“. Прогресът ще се смята сам. За лични цели (спестявания, апартамент) избери „Ръчно“ и обновявай сумата с клик.</div>'}</div>`; })()}
-  ${(() => { const cap = PL.items.filter(i => i.kind === 'cap' && (i.year || y) === y), bills = cap.filter(i => i.unit === 'bill').sort((a, b) => (+a.target) - (+b.target)), acc = cap.filter(i => i.unit !== 'bill'), bt = bills.reduce((a, i) => a + (+i.target || 0) * (+i.current || 0), 0);
-    const ed = (i, f, v) => `<span contenteditable="true" class="pl-num" data-plf="${f}" data-id="${i.id}">${v}</span>`;
-    return `<div class="card" style="margin-bottom:14px"><div style="display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap"><h3 style="margin:0">Капитал</h3><b style="font-size:24px">${plNum(PL.met.capital)} €</b></div>
-    <div class="pl-cap"><div><div class="mute pl-ch">В брой · ${plNum(bt)} €</div>
+  /* капитал */
+  const cap = plCapItems(y), bills = cap.filter(i => i.unit === 'bill').sort((a, b) => (+a.target) - (+b.target)), acc = cap.filter(i => i.unit !== 'bill'), bt = bills.reduce((a, i) => a + (+i.target || 0) * (+i.current || 0), 0);
+  const PAL = ['#e0a82e', '#19a7ce', '#2fbf71', '#7c6cf0', '#e66fb3', '#f48460', '#5b9be6', '#b0845a', '#2bb3a3'];
+  const capSegs = [{ l: 'В брой', v: bt, c: '#e0a82e' }].concat(acc.map((i, k) => ({ l: i.title, v: +i.current || 0, c: PAL[(k + 1) % PAL.length] })));
+  const ed = (i, f, val) => `<span contenteditable="true" class="pl-num" data-plf="${f}" data-id="${i.id}">${val}</span>`;
+  const capCard = `<div class="card pl-capcard"><div class="pl-sh"><h3>Капитал</h3><b class="pl-big">${plNum(PL.met.capital)} €</b></div>
+    <div class="pl-capg"><div class="pl-capd">${plDonut(capSegs, 190, plK(PL.met.capital) + ' €', 'общо')}${plLegend(capSegs, v => plNum(v) + ' €')}</div>
+    <div><div class="pl-ch">В брой · ${plNum(bt)} €</div>
       <table><thead><tr><th>Банкнота</th><th>Брой</th><th style="text-align:right">Общо</th><th></th></tr></thead><tbody>${bills.map(i => `<tr><td>${ed(i, 'target', plNum(i.target))} €</td><td>${ed(i, 'current', plNum(i.current))}</td><td style="text-align:right">${plNum((+i.target || 0) * (+i.current || 0))} €</td><td><button data-pl="del" data-id="${i.id}" aria-label="Изтрий">✕</button></td></tr>`).join('')}</tbody></table>
-      <button data-pl="capadd" data-v="bill">+ банкнота</button></div>
-    <div><div class="mute pl-ch">Сметки · ${plNum(PL.met.capital - bt)} €</div>
-      <table><thead><tr><th>Сметка</th><th style="text-align:right">Сума</th><th></th></tr></thead><tbody>${acc.map(i => `<tr><td><span contenteditable="true" data-plf="title" data-id="${i.id}">${esc(i.title)}</span></td><td style="text-align:right">${ed(i, 'current', plNum(i.current))} €</td><td><button data-pl="del" data-id="${i.id}" aria-label="Изтрий">✕</button></td></tr>`).join('')}</tbody></table>
+      <button data-pl="capadd" data-v="bill">+ банкнота</button>
+      <div class="pl-ch" style="margin-top:14px">Сметки · ${plNum(PL.met.capital - bt)} €</div>
+      <table><tbody>${acc.map(i => `<tr><td><span contenteditable="true" data-plf="title" data-id="${i.id}">${esc(i.title)}</span></td><td style="text-align:right">${ed(i, 'current', plNum(i.current))} €</td><td><button data-pl="del" data-id="${i.id}" aria-label="Изтрий">✕</button></td></tr>`).join('')}</tbody></table>
       <button data-pl="capadd" data-v="acct">+ сметка</button></div></div>
-    <div class="mute" style="font-size:12px;margin-top:8px">Кликни върху число, за да го смениш. Цели със „Следи: Капитал“ се обновяват сами.</div></div>`; })()}
-  <div class="card" style="margin-bottom:14px"><h3 style="margin-top:0">Цели за ${y}</h3>
-    ${goals.length ? `<div class="pl-goals">${goals.slice().sort((a, b) => (a.done - b.done) || PL_AREAS.findIndex(z => z[0] === a.area) - PL_AREAS.findIndex(z => z[0] === b.area)).map(goalCard).join('')}</div>` : '<div class="mute">Още няма цели. Избери „Цел“ горе и добави първата — например „Хайрокс Pro под 1:10“ или „150 активни клиента“.</div>'}
-  </div>
-  <div class="card" style="margin-bottom:14px"><h3 style="margin-top:0">Годината по месеци</h3>
-    <div class="pl-months">${months.map(o => `<button class="pl-mo${D.plm === o.i ? ' on' : ''}${o.cur ? ' cur' : ''}" data-pl="mon" data-v="${o.i}"><span>${o.n}</span><b>${o.tot ? o.d + '/' + o.tot : '–'}</b><i style="width:${o.tot ? Math.round(o.d / o.tot * 100) : 0}%;${o.late ? 'background:var(--bad)' : ''}"></i></button>`).join('')}</div>
-  </div>
-  <div class="card" style="margin-bottom:14px"><div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:center"><h3 style="margin:0">Задачи${D.plm ? ' · ' + PL_M[D.plm - 1] : ''}</h3>
-    <div class="chips" style="margin:0">${[['open', 'Отворени'], ['week', 'Тази седмица'], ['late', 'Закъснели'], ['done', 'Готови'], ['all', 'Всички']].map(([k, l]) => `<button class="${D.plf === k ? 'on' : ''}" data-pl="flt" data-v="${k}">${l}</button>`).join('')}</div></div>
-    <div class="chips" style="margin:10px 0 0"><button class="${D.pla ? '' : 'on'}" data-pl="ar" data-v="">Всички области</button>${PL_AREAS.map(a => `<button class="${D.pla === a[0] ? 'on' : ''}" data-pl="ar" data-v="${a[0]}">${a[1]}</button>`).join('')}${D.plm ? '<button data-pl="mon" data-v="0">✕ месец</button>' : ''}</div>
-    <div style="margin-top:8px">${fl.map(taskRow).join('') || '<div class="mute" style="padding:10px 0">Няма задачи тук.</div>'}</div>
-  </div>
-  <div class="card"><h3 style="margin-top:0">Бележки и идеи</h3>
-    ${notes.length ? notes.map(x => `<div class="pl-note">${x.area ? plArea(x.area) : ''}<div contenteditable="true" data-plf="title" data-id="${x.id}">${esc(x.title)}</div><button data-pl="del" data-id="${x.id}" title="Изтрий" aria-label="Изтрий">✕</button></div>`).join('') : '<div class="mute">Тук влизат идеи, мисли и неща за по-нататък. Избери „Бележка / идея“ горе.</div>'}
-  </div></div>`;
+    <div class="mute" style="font-size:12px;margin-top:8px">Кликни върху число, за да го смениш. Салдото се записва всеки месец за графиката.</div></div>`;
+  /* hero */
+  const heroGoal = mainFin, hp = heroGoal ? gPct(heroGoal) : avg;
+  const hero = `<div class="pl-hero">
+    <div class="pl-hl"><div class="pl-eyebrow">Планер ${y} · само за теб</div>
+      <h2>${heroGoal ? esc(heroGoal.title) : 'Годината ти на една страница'}</h2>
+      ${heroGoal ? `<div class="pl-hnum"><b>${plNum(plCur(heroGoal))} €</b><span>от ${plNum(heroGoal.target)} €</span></div>
+      <div class="pl-hbar"><i style="width:${hp}%"></i><em style="left:${yearPct}%" title="изминала част от годината"></em></div>
+      <div class="pl-hsub">Остават <b>${plNum(Math.max(0, heroGoal.target - plCur(heroGoal)))} €</b> · нужни <b>${(Math.max(0, heroGoal.target - plCur(heroGoal)) / mLeftOf(heroGoal)).toLocaleString('bg-BG', { maximumFractionDigits: 0 })} €/месец</b>${heroGoal.due ? ` до ${plDate(heroGoal.due)}.${heroGoal.due.slice(2, 4)}` : ''}</div>`
+      : `<div class="pl-hsub">Добави финансова цел с число и срок — тук ще виждаш колко ти остава и какъв темп ти трябва.</div>`}
+    </div>
+    <div class="pl-hr">${plRing(hp, '#fff', 150, hp + '%', heroGoal ? 'събрани' : 'среден прогрес', 'rgba(255,255,255,.22)')}</div></div>`;
+  const kpis = `<div class="pl-kpi">
+    <div class="pl-k" style="--c:#e0a82e"><span>Капитал</span><b>${plK(PL.met.capital)} €</b><em>в брой + сметки</em></div>
+    <div class="pl-k" style="--c:#2fbf71"><span>Изработено ${y}</span><b>${plK(PL.met.rev)} €</b><em>${y - 1}: ${plK(PL.mon.prev.reduce((a, b) => a + b, 0))} €</em></div>
+    <div class="pl-k" style="--c:#7c6cf0"><span>Цели</span><b>${goals.filter(g => gPct(g) >= 100).length}/${goals.length}</b><em>среден прогрес ${avg}%</em></div>
+    <div class="pl-k" style="--c:#eb4c51"><span>Задачи</span><b>${tasks.filter(x => x.done).length}/${tasks.length}</b><em class="${overdue.length ? 'pl-late' : ''}">${overdue.length ? overdue.length + ' закъснели' : thisWk.length + ' тази седмица'}</em></div></div>`;
+  /* задачи по месеци */
+  const mDone = PL_M.map((_, i) => tasks.filter(x => x.done && x.due && +x.due.slice(0, 4) === y && +x.due.slice(5, 7) === i + 1).length), mOpen = PL_M.map((_, i) => tasks.filter(x => !x.done && x.due && +x.due.slice(0, 4) === y && +x.due.slice(5, 7) === i + 1).length);
+  const areaSegs = PL_ALL.map(a => ({ l: a[1], v: tasks.filter(x => x.area === a[0]).length + goals.filter(x => x.area === a[0]).length, c: a[2] }));
+  /* бързо добавяне */
+  const add = `<form class="pl-add" data-plform="1">
+    <div class="seg pl-kseg">${[['task', 'Задача'], ['goal', 'Цел'], ['note', 'Идея']].map(([k, l]) => `<button type="button" class="${(D.plk || 'task') === k ? 'on' : ''}" data-pl="kind" data-v="${k}">${l}</button>`).join('')}</div>
+    <input id="pl-t" placeholder="${(D.plk || 'task') === 'goal' ? 'Цел, напр. „Спестявания 2027“' : (D.plk === 'note' ? 'Идея или бележка…' : 'Какво трябва да се направи?')}" aria-label="Текст" autocomplete="off">
+    <select id="pl-a" aria-label="Област">${areaOpts(D.plaa || (v === 'fin' ? 'fin_cap' : ''))}</select>
+    ${(D.plk || 'task') === 'task' ? `<select id="pl-g" aria-label="Към цел">${opt('', 'Към цел')}${goals.filter(g => !g.done).map(g => opt(g.id, g.title.slice(0, 40))).join('')}</select>` : ''}
+    ${(D.plk || 'task') !== 'note' ? `<input id="pl-tg" type="number" min="0" step="any" placeholder="${D.plk === 'goal' ? 'Сума / число' : 'Сума € (по избор)'}" aria-label="Сума" style="width:150px">` : ''}
+    ${D.plk === 'goal' ? `<select id="pl-m" aria-label="Как се следи">${PL_MET.map(x => opt(x[0], x[1])).join('')}</select>` : ''}
+    <input id="pl-d" type="date" aria-label="Срок">
+    <button class="pri" type="submit">Добави</button></form>`;
+  const nav = `<div class="pl-nav">${[['ov', 'Обзор'], ['fin', 'Финанси'], ['goals', 'Цели'], ['tasks', 'Задачи'], ['notes', 'Идеи']].map(([k, l]) => `<button class="${v === k ? 'on' : ''}" data-pl="view" data-v="${k}">${l}</button>`).join('')}<span class="pl-years">${[2026, 2027, 2028].map(x => `<button class="${x === y ? 'on' : ''}" data-pl="year" data-v="${x}">${x}</button>`).join('')}</span></div>`;
+  /* списък задачи с филтри */
+  const taskList = (base, showFilters) => {
+    let fl = base;
+    if (D.plf === 'open') fl = base.filter(x => !x.done); else if (D.plf === 'week') fl = base.filter(x => !x.done && x.due && x.due <= wkEnd); else if (D.plf === 'late') fl = base.filter(x => !x.done && x.due && x.due < t); else if (D.plf === 'done') fl = base.filter(x => x.done);
+    if (D.plm) fl = fl.filter(x => x.due && +x.due.slice(5, 7) === D.plm);
+    if (D.pla) fl = fl.filter(x => x.area === D.pla);
+    fl = fl.slice().sort((a, b) => (a.done - b.done) || ((a.due || '9999') < (b.due || '9999') ? -1 : (a.due || '9999') > (b.due || '9999') ? 1 : 0));
+    return `${showFilters ? `<div class="chips" style="margin:0 0 6px">${[['open', 'Отворени'], ['week', 'Тази седмица'], ['late', 'Закъснели'], ['done', 'Готови'], ['all', 'Всички']].map(([k, l]) => `<button class="${D.plf === k ? 'on' : ''}" data-pl="flt" data-v="${k}">${l}</button>`).join('')}${D.plm ? `<button data-pl="mon" data-v="0">✕ ${PL_M[D.plm - 1]}</button>` : ''}</div>` : ''}${fl.map(taskRow).join('') || '<div class="mute" style="padding:10px 0">Няма задачи тук.</div>'}`;
+  };
+  let body = '';
+  if (v === 'ov') {
+    body = `${hero}${kpis}
+    <div class="pl-2"><div class="card"><div class="pl-sh"><h3>Капитал към целта</h3></div>${mainFin ? plTrack(mainFin) : '<div class="mute">Добави финансова цел с „Следи: Капитал“ и срок.</div>'}</div>
+      <div class="card"><div class="pl-sh"><h3>Капиталът ти</h3><b>${plNum(PL.met.capital)} €</b></div><div class="pl-capd">${plDonut(capSegs, 170, plK(PL.met.capital) + ' €', 'общо')}${plLegend(capSegs, v => plNum(v) + ' €')}</div></div></div>
+    <div class="pl-2"><div class="card"><div class="pl-sh"><h3>Цели</h3><button data-pl="view" data-v="goals">Всички →</button></div>
+      ${goals.length ? `<div class="pl-rings">${goals.slice(0, 8).map(g => { const a = PL_A[g.area] || ['', '', '#8a94a3']; return `<div style="color:${a[2]}">${plRing(gPct(g), a[2], 92)}<span>${esc(g.title)}</span></div>`; }).join('')}</div>` : '<div class="mute">Още няма цели.</div>'}</div>
+      <div class="card"><div class="pl-sh"><h3>Фокус по области</h3></div>${areaSegs.some(s => s.v) ? `<div class="pl-capd">${plDonut(areaSegs, 170, String(goals.length + tasks.length), 'цели и задачи')}${plLegend(areaSegs)}</div>` : '<div class="mute">Разпределението ще се появи, когато добавиш цели и задачи.</div>'}</div></div>
+    <div class="card" style="margin-bottom:14px"><div class="pl-sh"><h3>Най-близки задачи</h3><button data-pl="view" data-v="tasks">Всички →</button></div>${tasks.filter(x => !x.done).sort((a, b) => (a.due || '9999') < (b.due || '9999') ? -1 : 1).slice(0, 6).map(taskRow).join('') || '<div class="mute">Няма отворени задачи.</div>'}</div>`;
+  } else if (v === 'fin') {
+    const finTasks = tasks.filter(x => plIsFin(x.area));
+    body = `${hero}
+    ${capCard}
+    <div class="pl-2"><div class="card"><div class="pl-sh"><h3>Капитал към целта</h3></div>${mainFin ? plTrack(mainFin) : '<div class="mute">Нужна е цел със „Следи: Капитал“ и срок.</div>'}</div>
+      <div class="card"><div class="pl-sh"><h3>Изработено в залата по месеци</h3><b>${plK(PL.met.rev)} €</b></div>${plBars(PL.mon.cur, PL.mon.prev, { col: '#2fbf71', curL: String(y), prevL: String(y - 1), line: (() => { const g = finGoals.find(g => g.metric === 'rev' && +g.target); return g ? +g.target / 12 : 0; })() })}<div class="pl-leg2"><span><i style="background:#2fbf71"></i>${y}</span><span><i style="background:var(--grp-b);opacity:.4"></i>${y - 1}</span></div></div></div>
+    ${PL_FIN.map(a => { const gs = finGoals.filter(g => g.area === a[0]), ts = finTasks.filter(x => x.area === a[0]); const sumT = ts.filter(x => !x.done).reduce((s, x) => s + (+x.target || 0), 0);
+      return `<div class="card pl-sub" style="--c:${a[2]}"><div class="pl-sh"><h3><i class="pl-dot"></i>${a[1]}</h3><span class="mute">${gs.length} цели · ${ts.filter(x => !x.done).length} задачи${sumT ? ' · ' + plNum(sumT) + ' €' : ''}</span><button data-pl="quick" data-v="${a[0]}">+ добави</button></div>
+        ${gs.length ? `<div class="pl-goals">${gs.map(goalCard).join('')}</div>` : ''}
+        ${ts.length ? `<div style="margin-top:6px">${ts.slice().sort((p, q) => (p.done - q.done) || ((p.due || '9') < (q.due || '9') ? -1 : 1)).map(taskRow).join('')}</div>` : ''}
+        ${!gs.length && !ts.length ? '<div class="mute">Празно. Натисни „+ добави“ за цел или задача тук.</div>' : ''}</div>`; }).join('')}`;
+  } else if (v === 'goals') {
+    const groups = PL_ALL.map(a => [a, goals.filter(g => g.area === a[0])]).concat([[['', 'Без област', '#8a94a3'], goals.filter(g => !PL_A[g.area])]]).filter(x => x[1].length);
+    body = `${kpis}${groups.map(([a, gs]) => `<div class="card pl-sub" style="--c:${a[2]}"><div class="pl-sh"><h3><i class="pl-dot"></i>${a[1]}</h3><span class="mute">${gs.length}</span></div><div class="pl-goals">${gs.sort((p, q) => p.done - q.done).map(goalCard).join('')}</div></div>`).join('') || '<div class="card mute">Още няма цели. Избери „Цел“ горе и добави първата.</div>'}`;
+  } else if (v === 'tasks') {
+    body = `${kpis}<div class="card" style="margin-bottom:14px"><div class="pl-sh"><h3>Задачи по месеци</h3><span class="mute">кликни месец за филтър</span></div>
+      <div class="pl-mbar">${PL_M.map((n, i) => { const tot = mDone[i] + mOpen[i], mx = Math.max(1, ...mDone.map((d, k) => d + mOpen[k])); const late = tasks.some(x => !x.done && x.due && x.due < t && +x.due.slice(0, 4) === y && +x.due.slice(5, 7) === i + 1);
+        return `<button class="${D.plm === i + 1 ? 'on' : ''}${+t.slice(0, 4) === y && +t.slice(5, 7) === i + 1 ? ' cur' : ''}" data-pl="mon" data-v="${i + 1}" aria-label="${n}: ${mDone[i]} от ${tot}"><span class="pl-col"><i class="o${late ? ' late' : ''}" style="height:${mOpen[i] / mx * 100}%"></i><i class="d" style="height:${mDone[i] / mx * 100}%"></i></span><b>${tot || ''}</b><em>${n}</em></button>`; }).join('')}</div></div>
+      <div class="card"><div class="chips" style="margin:0 0 8px"><button class="${D.pla ? '' : 'on'}" data-pl="ar" data-v="">Всички области</button>${PL_ALL.map(a => `<button class="${D.pla === a[0] ? 'on' : ''}" data-pl="ar" data-v="${a[0]}" style="--c:${a[2]}">${a[1]}</button>`).join('')}</div>${taskList(tasks, true)}</div>`;
+  } else {
+    body = `<div class="pl-notes">${notes.map(x => { const a = PL_A[x.area] || ['', '', '#8a94a3']; return `<div class="pl-note" style="--c:${a[2]}">${x.area ? plArea(x.area) : ''}<div contenteditable="true" data-plf="title" data-id="${x.id}">${esc(x.title)}</div><button data-pl="del" data-id="${x.id}" title="Изтрий" aria-label="Изтрий">✕</button></div>`; }).join('') || '<div class="card mute">Тук влизат идеи, мисли и неща за по-нататък. Избери „Идея“ горе.</div>'}</div>`;
+  }
+  m.innerHTML = `<div id="plan">${nav}${add}${body}</div>`;
 }
-function plRecap() { const y = D.ply || 2027; PL.met.capital = PL.items.filter(i => i.kind === 'cap' && (i.year || y) === y).reduce((a, i) => a + (i.unit === 'bill' ? (+i.target || 0) * (+i.current || 0) : (+i.current || 0)), 0); }
 async function plSave(id, patch) {
   const it = PL.items.find(x => x.id === id); if (it) Object.assign(it, patch);
   const { error } = await sb.from('owner_plan').update(patch).eq('id', id); if (error) fail(error, 'Не се запази');
@@ -3181,9 +3305,11 @@ async function plSave(id, patch) {
 document.addEventListener('submit', async e => {
   if (!e.target.closest('[data-plform]')) return; e.preventDefault();
   const title = $('#pl-t').value.trim(); if (!title) return $('#pl-t').focus();
-  const kind = $('#pl-k').value, tg = kind === 'goal' ? parseFloat(($('#pl-tg').value || '').replace(',', '.')) : NaN, mt = kind === 'goal' ? $('#pl-m').value : '', row = { kind, title, target: isNaN(tg) ? null : tg, metric: mt || null, unit: kind === 'goal' ? ($('#pl-u').value.trim() || (/rev|pay/.test(mt) ? '€' : (isNaN(tg) ? null : (mt ? null : '€')))) : null, area: $('#pl-a').value || null, goal_id: kind === 'task' ? ($('#pl-g').value || null) : null, due: $('#pl-d').value || null, year: D.ply || 2027 };
+  const kind = D.plk || 'task', tgv = $('#pl-tg') ? parseFloat(($('#pl-tg').value || '').replace(',', '.')) : NaN, mt = $('#pl-m') ? $('#pl-m').value : '';
+  const row = { kind, title, area: $('#pl-a').value || null, goal_id: kind === 'task' && $('#pl-g') ? ($('#pl-g').value || null) : null, due: $('#pl-d').value || null, year: D.ply || 2027, target: isNaN(tgv) ? null : tgv, metric: mt || null };
+  if (kind === 'goal' && (row.target || mt)) row.unit = /visits|clients/.test(mt) ? '' : '€';
   if (!row.area && row.goal_id) { const g = PL.items.find(x => x.id === row.goal_id); if (g) row.area = g.area; }
-  D.plk = kind; D.plaa = row.area || '';
+  D.plaa = row.area || '';
   const { data, error } = await sb.from('owner_plan').insert(row).select().single();
   if (error) return fail(error, 'Не се добави');
   PL.items.push(data); plRender(); const t = $('#pl-t'); if (t) t.focus();
@@ -3192,20 +3318,23 @@ document.addEventListener('click', async e => {
   const b = e.target.closest('[data-pl]'); if (!b || !b.closest('#plan')) return; e.preventDefault();
   const a = b.dataset.pl, id = b.dataset.id, it = id && PL.items.find(x => x.id === id);
   if (a === 'year') { D.ply = +b.dataset.v; await plLoad(); }
+  else if (a === 'view') { D.plv = b.dataset.v; D.plm = 0; }
+  else if (a === 'kind') D.plk = b.dataset.v;
+  else if (a === 'quick') { D.plaa = b.dataset.v; D.plk = D.plk === 'note' ? 'task' : (D.plk || 'task'); plRender(); window.scrollTo({ top: 0, behavior: 'smooth' }); const t = $('#pl-t'); if (t) t.focus(); return; }
   else if (a === 'flt') D.plf = b.dataset.v;
   else if (a === 'ar') D.pla = b.dataset.v;
   else if (a === 'mon') D.plm = (+b.dataset.v === D.plm || !+b.dataset.v) ? 0 : +b.dataset.v;
   else if (a === 'done' && it) await plSave(id, { done: !it.done, done_at: it.done ? null : new Date().toISOString() });
-  else if (a === 'capadd') { const bill = b.dataset.v === 'bill', row = { kind: 'cap', unit: bill ? 'bill' : 'acct', title: bill ? 'Банкнота' : 'Нова сметка', target: bill ? 10 : null, current: 0, year: D.ply || 2027 }; const { data, error } = await sb.from('owner_plan').insert(row).select().single(); if (error) return fail(error, 'Не се добави'); PL.items.push(data); }
   else if (a === 'pg' && it) await plSave(id, { progress: Math.max(0, Math.min(100, (it.progress || 0) + +b.dataset.v)) });
-  else if (a === 'del' && it) { if (!confirm(`Да изтрия ли „${it.title}“?`)) return; const { error } = await sb.from('owner_plan').delete().eq('id', id); if (error) return fail(error, 'Не се изтри'); PL.items = PL.items.filter(x => x.id !== id); plRecap(); PL.items.forEach(x => { if (x.goal_id === id) x.goal_id = null; }); }
+  else if (a === 'capadd') { const bill = b.dataset.v === 'bill', row = { kind: 'cap', unit: bill ? 'bill' : 'acct', title: bill ? 'Банкнота' : 'Нова сметка', target: bill ? 10 : null, current: 0, year: D.ply || 2027 }; const { data, error } = await sb.from('owner_plan').insert(row).select().single(); if (error) return fail(error, 'Не се добави'); PL.items.push(data); }
+  else if (a === 'del' && it) { if (!confirm(`Да изтрия ли „${it.title}“?`)) return; const { error } = await sb.from('owner_plan').delete().eq('id', id); if (error) return fail(error, 'Не се изтри'); PL.items = PL.items.filter(x => x.id !== id); PL.items.forEach(x => { if (x.goal_id === id) x.goal_id = null; }); if (it.kind === 'cap') { plRecap(); plSnap(); } }
   plRender();
 });
 document.addEventListener('focusout', e => {
   const el = e.target.closest && e.target.closest('[data-plf]'); if (!el || !el.closest('#plan') || el.tagName === 'INPUT') return;
   const it = PL.items.find(x => x.id === el.dataset.id); if (!it) return;
   const f = el.dataset.plf, v = el.innerText.trim();
-  if (f === 'target' || f === 'current') { const n = parseFloat(v.replace(/\s|\u00a0/g, '').replace(',', '.')); if (isNaN(n)) { plRender(); return; } if (+it[f] === n) return; plSave(it.id, { [f]: n }).then(() => { plRecap(); plRender(); }); return; }
+  if (f === 'target' || f === 'current') { const n = parseFloat(v.replace(/\s|\u00a0/g, '').replace(',', '.')); if (isNaN(n)) { plRender(); return; } if (+it[f] === n) return; plSave(it.id, { [f]: n }).then(async () => { if (it.kind === 'cap') { plRecap(); await plSnap(); } plRender(); }); return; }
   if ((it[f] || '') === v) return;
   if (f === 'title' && !v) { el.innerText = it.title; return; }
   plSave(it.id, { [f]: v || null });
@@ -3214,7 +3343,6 @@ document.addEventListener('change', e => {
   const el = e.target; if (!el.matches || !el.matches('input[data-plf="due"]') || !el.closest('#plan')) return;
   plSave(el.dataset.id, { due: el.value || null }).then(plRender);
 });
-document.addEventListener('change', e => { if (e.target.id === 'pl-k') { D.plk = e.target.value; const x = $('#pl-gx'); if (x) x.hidden = e.target.value !== 'goal'; } });
 document.addEventListener('keydown', e => { const el = e.target.closest && e.target.closest('#plan [contenteditable]'); if (el && e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); el.blur(); } });
 
 async function tasksView() {
