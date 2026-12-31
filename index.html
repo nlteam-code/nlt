@@ -629,7 +629,7 @@ table.fin td.fxln:hover{color:var(--acc)}
 #plan .pl-task.done .pl-tb>div:first-child{text-decoration:line-through;opacity:.6}
 #plan .pl-ck{width:30px;height:30px;min-width:30px;border-radius:10px;padding:0;font-weight:800}#plan .pl-task.done .pl-ck{background:var(--ok);border-color:var(--ok);color:#fff}
 #plan .pl-tb{flex:1;min-width:0}#plan .pl-tb>div:first-child{outline:none;font-weight:600}#plan .pl-tm{display:flex;gap:8px;flex-wrap:wrap;font-size:12px;margin-top:3px;align-items:center}
-#plan .pl-late{color:var(--bad);font-weight:700}#plan .pl-dt{width:138px}
+#plan .pl-late{color:var(--bad);font-weight:700}#plan .pl-tn{font-size:12px;margin-top:3px;outline:none}#plan .pl-dt{width:138px}
 #plan .pl-notes{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:12px}
 #plan .pl-note{position:relative;display:flex;flex-direction:column;gap:8px;padding:16px;border-radius:16px;min-height:120px;background:color-mix(in srgb,var(--c) 14%,var(--card));border:1px solid var(--line);box-shadow:var(--sh)}#plan .pl-note>div{flex:1;outline:none;white-space:pre-wrap;font-size:15px}#plan .pl-note button{position:absolute;top:8px;right:8px}
 #plan .chips button[style*="--c"].on{background:var(--c);border-color:var(--c);color:#fff}
@@ -3209,7 +3209,7 @@ function plRender() {
   const taskRow = x => `<div class="pl-task${x.done ? ' done' : ''}">
       <button class="pl-ck" data-pl="done" data-id="${x.id}" aria-label="${x.done ? 'Отбележи като неизпълнена' : 'Отбележи като изпълнена'}">${x.done ? '✓' : ''}</button>
       <div class="pl-tb"><div contenteditable="true" data-plf="title" data-id="${x.id}">${esc(x.title)}</div>
-      <div class="pl-tm">${x.area ? plArea(x.area) : ''}${x.goal_id && gName[x.goal_id] ? `<span class="mute">→ ${esc(gName[x.goal_id])}</span>` : ''}${+x.target ? `<span class="mute">${plNum(x.target)} €</span>` : ''}${x.due ? `<span class="${!x.done && x.due < t ? 'pl-late' : 'mute'}">${!x.done && x.due < t ? 'закъсняла · ' : ''}${plDate(x.due)}</span>` : ''}</div></div>
+      <div class="pl-tm">${x.area ? plArea(x.area) : ''}${x.goal_id && gName[x.goal_id] ? `<span class="mute">→ ${esc(gName[x.goal_id])}</span>` : ''}${+x.target ? `<span class="mute">${plNum(x.target)} €</span>` : ''}${x.due ? `<span class="${!x.done && x.due < t ? 'pl-late' : 'mute'}">${!x.done && x.due < t ? 'закъсняла · ' : ''}${plDate(x.due)}</span>` : ''}</div>${x.notes ? `<div class="pl-tn mute" contenteditable="true" data-plf="notes" data-id="${x.id}">${esc(x.notes)}</div>` : ''}</div>
       <input type="date" class="pl-dt" data-plf="due" data-id="${x.id}" value="${x.due || ''}" aria-label="Срок">
       <button data-pl="del" data-id="${x.id}" title="Изтрий" aria-label="Изтрий">✕</button></div>`;
   /* капитал */
