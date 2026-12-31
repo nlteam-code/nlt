@@ -574,6 +574,10 @@ table.fin td.fxln:hover{color:var(--acc)}
 .nt-li:before{content:'';position:absolute;left:4px;top:15px;width:6px;height:6px;border-radius:50%;background:var(--c-coral,var(--acc))}
 .nt-p{font-size:14px;color:var(--c-mute,var(--mute));margin:6px 0}
 .ld-dot{display:inline-block;min-width:18px;padding:0 5px;border-radius:9px;background:var(--bad,#eb4c51);color:#fff;font-size:11px;line-height:18px;text-align:center;margin-left:4px}.ld-r{display:flex;gap:10px;align-items:center;padding:10px 0;border-top:1px solid var(--line);flex-wrap:wrap}.ld-b{display:flex;gap:6px;flex-wrap:wrap}
+#agent .ag-h{margin:18px 0 8px}#agent .ag-card{margin-bottom:10px;display:flex;flex-direction:column;gap:8px}#agent .ag-top{display:flex;gap:8px;align-items:center;flex-wrap:wrap}#agent .ag-t{margin-left:auto;font-size:12px}
+#agent .ag-pill{display:inline-block;font-size:11px;font-weight:700;padding:3px 9px;border-radius:999px;color:var(--c);background:color-mix(in srgb,var(--c) 16%,transparent)}
+#agent .ag-msg{margin:0;padding:10px 12px;border-left:3px solid var(--line);background:var(--grp);border-radius:8px;white-space:pre-wrap}#agent .ag-sum{font-size:14px}#agent .ag-act{font-size:14px;padding:8px 10px;border-radius:8px;background:color-mix(in srgb,#19a7ce 12%,transparent)}
+#agent .ag-reply{width:100%;box-sizing:border-box;font:inherit;padding:10px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink)}#agent .ag-btns{display:flex;gap:8px;flex-wrap:wrap}#agent .ag-mini{margin-bottom:8px;font-size:14px}
 #plan{--pl-r:18px}
 #plan .pl-nav{display:flex;flex-wrap:wrap;gap:6px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:999px;padding:5px;margin-bottom:12px;box-shadow:var(--sh)}
 #plan .pl-nav>button{border:0;border-radius:999px;padding:9px 16px;font-weight:600;background:transparent;min-height:40px}
@@ -842,6 +846,7 @@ sb.auth.onAuthStateChange(ev => { if (ev === 'PASSWORD_RECOVERY') loginView('', 
 
 /* ═════════════════ ПЕРСОНАЛ ═════════════════ */
 async function staffApp() {
+  setTimeout(() => agentCount().then(() => { if (S.agentN && typeof renderStaff === 'function' && S.tab !== 'agent') { const t = document.querySelector('[data-t="agent"]'); if (t) t.innerHTML = `Агент <span class="ld-dot">${S.agentN}</span>`; } }), 2500);
   const [c, p, s, q] = await Promise.all([
     sb.from('clients').select('id,name,phone,email,status,location,notes,user_id,referred_by,invoice_company,created_at,legacy_id,source,massage_only').order('name').range(0, 4999),
     sb.from('packages').select('*').order('sort_order'),
@@ -881,7 +886,7 @@ function renderStaff() {
   $('#app').innerHTML = `
   <div class="bar"><span class="logo">NLT</span>
     <div class="tabs">
-      ${[['dash', 'Обобщение']].concat(S.owner ? [['kpi', 'KPI и отчети']] : []).concat([['week', 'График'], ['clients', 'Клиенти']]).concat(leadsAllowed() ? [['leads', `Запитвания${S.leadsDue ? ` <span class="ld-dot">${S.leadsDue}</span>` : ''}`]] : []).concat([['progress', 'Прогрес']]).concat(S.owner ? [['tasks', 'Проследяване']] : []).concat([['packages', 'Пакети']]).concat(S.owner ? [['team', 'Служители']] : []).concat(S.owner ? [['fin', 'Финанси']] : []).concat(S.owner ? [['plan', 'Планер']] : []).concat(admin ? [['settings', 'Настройки']] : []).map(([t, l]) => `<button class="tab ${S.tab === t ? 'on' : ''}" data-act="tab" data-t="${t}">${l}</button>`).join('')}
+      ${[['dash', 'Обобщение']].concat(S.owner ? [['kpi', 'KPI и отчети']] : []).concat([['week', 'График'], ['clients', 'Клиенти']]).concat(leadsAllowed() ? [['leads', `Запитвания${S.leadsDue ? ` <span class="ld-dot">${S.leadsDue}</span>` : ''}`]] : []).concat([['progress', 'Прогрес']]).concat(S.owner ? [['tasks', 'Проследяване']] : []).concat([['packages', 'Пакети']]).concat(S.owner ? [['team', 'Служители']] : []).concat(S.owner ? [['fin', 'Финанси']] : []).concat(S.owner ? [['plan', 'Планер'], ['agent', `Агент${S.agentN ? ` <span class="ld-dot">${S.agentN}</span>` : ''}`]] : []).concat(admin ? [['settings', 'Настройки']] : []).map(([t, l]) => `<button class="tab ${S.tab === t ? 'on' : ''}" data-act="tab" data-t="${t}">${l}</button>`).join('')}
     </div><span class="sp"></span>
     <span class="seg" id="loc">${LOCS.filter(l => S.owner || !(S.me.row.locations || []).length || S.me.row.locations.includes(l)).map(l => `<button class="${l === S.loc ? 'on' : ''}" data-act="hloc" data-l="${esc(l)}">${esc(locName(l))}</button>`).join('')}</span>
     ${S.realOwner ? `<select id="asel" title="Преглед като друг служител" style="${S.view ? 'border-color:var(--bad);font-weight:600' : ''}"><option value="">${esc(S.real.row.name)} (собственик)</option>${S.staff.filter(t => t.active && t.id !== S.real.row.id).map(t => `<option value="${t.id}" ${S.view?.id === t.id ? 'selected' : ''}>Като ${esc(t.name)}</option>`).join('')}<option value="__client">Като клиент…</option></select>` : `<select id="tsel" title="Виж приложението като клиент"><option value="">${esc(S.me.row.name)}</option><option value="${DEMO_CLIENT}">Като клиент: Пробен Пробен</option></select>`}<button class="sm" data-act="mypw" title="Смени своята парола">Парола</button><button class="sm" data-act="logout">Изход</button></div>
@@ -903,9 +908,9 @@ function renderStaff() {
 function loadMain() { const m = $('#main'); if (!m) return; if (m.dataset.ld === '1' || !m.firstElementChild) { m.innerHTML = '<div class="mute">Зареждане…</div>'; m.dataset.ld = ''; } }
 function renderTab() {
   if (['rewards', 'reports'].includes(S.tab)) { if (S.tab === 'reports') D.ksub = 'rep'; S.tab = S.owner ? 'kpi' : 'week'; }
-  if ((S.tab === 'kpi' || S.tab === 'plan') && !S.owner) S.tab = 'week';
+  if ((S.tab === 'kpi' || S.tab === 'plan' || S.tab === 'agent') && !S.owner) S.tab = 'week';
   const m = $('#main'); if (m && m.dataset.rt !== S.tab) { m.dataset.rt = S.tab; m.dataset.ld = '1'; }
-  ({ dash: S.owner ? dashView : trainerDash, kpi: kpiView, week: weekView, clients: clientsView, progress: progressView, tasks: tasksView, plan: planView, rewards: rewardsView, reports: reportsView, fin: finView, leads: leadsView, packages: packagesView, team: teamView, settings: settingsView })[S.tab]();
+  ({ dash: S.owner ? dashView : trainerDash, kpi: kpiView, week: weekView, clients: clientsView, progress: progressView, tasks: tasksView, plan: planView, agent: agentView, rewards: rewardsView, reports: reportsView, fin: finView, leads: leadsView, packages: packagesView, team: teamView, settings: settingsView })[S.tab]();
 }
 
 
@@ -3115,6 +3120,52 @@ async function pgvToggle(el) {
 }
 /* ── Задачи: подновяване, следващ час, в риск (отмятат се) ── */
 const TSK = { rows: [], ok: true };
+/* ---- Viber агент (само собственик): одобряване на предложени отговори ---- */
+const AG = { rows: [] };
+const AG_CAT = { booking: ['Записване', '#2fbf71'], move: ['Преместване', '#19a7ce'], cancel: ['Отказ', '#e0a82e'], question: ['Въпрос', '#7c6cf0'], forward: ['За теб', '#eb4c51'] };
+async function agentCount() { if (!S.owner) return; try { const { count } = await sb.from('agent_inbox').select('id', { count: 'exact', head: true }).in('status', ['pending', 'forward']); S.agentN = count || 0; } catch (e) { } }
+async function agentView() {
+  if (!S.owner) { S.tab = 'week'; return renderStaff(); }
+  loadMain();
+  const { data, error } = await sb.from('agent_inbox').select('*').order('created_at', { ascending: false }).limit(300);
+  const m = $('#main'); if (!m) return;
+  if (error) { m.innerHTML = `<div class="card"><h2>Агент</h2><div class="mute">Агентът още не е активиран в базата (${esc(error.message)}).</div></div>`; return; }
+  AG.rows = data || []; S.agentN = AG.rows.filter(r => r.status === 'pending' || r.status === 'forward').length; agentRender();
+}
+function agentRender() {
+  const m = $('#main'); if (!m) return;
+  const pend = AG.rows.filter(r => r.status === 'pending'), fwd = AG.rows.filter(r => r.status === 'forward'), appr = AG.rows.filter(r => r.status === 'approved'), hist = AG.rows.filter(r => ['done', 'rejected', 'failed'].includes(r.status)).slice(0, 60);
+  const when = r => { const d = new Date(r.created_at); return `${d.getDate()}.${String(d.getMonth() + 1).padStart(2, '0')} ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`; };
+  const who = r => `<b>${esc(r.client_id ? cname(r.client_id) : (r.chat_name || 'Непознат'))}</b>${r.phone ? ` <span class="mute">${esc(r.phone)}</span>` : ''}${r.client_id ? '' : ' <span class="ag-pill" style="--c:#8a94a3">не е в приложението</span>'}`;
+  const cat = r => { const c = AG_CAT[r.category] || ['Друго', '#8a94a3']; return `<span class="ag-pill" style="--c:${c[1]}">${c[0]}</span>`; };
+  const card = r => `<div class="card ag-card" data-id="${r.id}">
+    <div class="ag-top">${cat(r)} ${who(r)}<span class="mute ag-t">${when(r)}${r.msg_time ? ' · във Viber ' + esc(r.msg_time) : ''}</span></div>
+    <blockquote class="ag-msg">${esc(r.msg_text || '')}</blockquote>
+    ${r.summary ? `<div class="ag-sum">${esc(r.summary)}</div>` : ''}
+    ${r.action && r.action.type && r.action.type !== 'none' ? `<div class="ag-act">Действие в графика: <b>${esc(r.action.label || r.action.type)}</b></div>` : ''}
+    ${r.status === 'pending' ? `<label class="mute" style="font-size:12px">Отговор във Viber (можеш да го промениш)</label><textarea class="ag-reply" rows="3">${esc(r.proposed_reply || '')}</textarea>
+      <div class="ag-btns"><button class="pri" data-ag="ok" data-id="${r.id}">✓ Одобри и изпрати</button><button data-ag="no" data-id="${r.id}">✕ Откажи</button></div>`
+    : `<div class="ag-btns"><button data-ag="seen" data-id="${r.id}">✓ Прегледано</button></div>`}
+  </div>`;
+  m.innerHTML = `<div id="agent">
+    <div class="card" style="margin-bottom:14px"><h2 style="margin:0 0 4px">Viber агент</h2><div class="mute">Всеки час от 8 до 21 ч. агентът чете новите съобщения във Viber и предлага отговор и промяна в графика. Нищо не се изпраща и не се записва без твоето „Одобри“. Одобрените тръгват при следващата проверка (до 1 час).</div></div>
+    ${fwd.length ? `<h3 class="ag-h">За теб · ${fwd.length}</h3><div class="mute" style="margin:-4px 0 8px">Цени, плащания, нови клиенти, оплаквания и здраве — агентът не отговаря на тях.</div>${fwd.map(card).join('')}` : ''}
+    <h3 class="ag-h">Чакат одобрение · ${pend.length}</h3>${pend.map(card).join('') || '<div class="card mute">Няма нови предложения.</div>'}
+    ${appr.length ? `<h3 class="ag-h">Одобрени, тръгват при следващата проверка · ${appr.length}</h3>${appr.map(r => `<div class="card ag-mini">${who(r)} — ${esc(r.proposed_reply || '')}</div>`).join('')}` : ''}
+    <h3 class="ag-h">История</h3>${hist.map(r => `<div class="card ag-mini"><span class="ag-pill" style="--c:${r.status === 'done' ? '#2fbf71' : r.status === 'failed' ? '#eb4c51' : '#8a94a3'}">${({ done: 'Изпратено', rejected: 'Отказано', failed: 'Грешка' })[r.status]}</span> ${who(r)} <span class="mute">${when(r)}</span><div class="mute" style="margin-top:4px">${esc(r.proposed_reply || r.summary || '')}${r.result ? ' · ' + esc(r.result) : ''}</div></div>`).join('') || '<div class="mute">Още няма.</div>'}
+  </div>`;
+}
+document.addEventListener('click', async e => {
+  const b = e.target.closest('[data-ag]'); if (!b || !b.closest('#agent')) return; e.preventDefault();
+  const id = b.dataset.id, r = AG.rows.find(x => x.id === id); if (!r) return;
+  let patch;
+  if (b.dataset.ag === 'ok') { const ta = b.closest('.ag-card').querySelector('.ag-reply'); const txt = (ta ? ta.value : r.proposed_reply || '').trim(); if (!txt) return toast('Отговорът е празен.'); patch = { status: 'approved', proposed_reply: txt, decided_at: new Date().toISOString() }; }
+  else if (b.dataset.ag === 'no') patch = { status: 'rejected', decided_at: new Date().toISOString() };
+  else patch = { status: 'rejected', result: 'прегледано от собственика', decided_at: new Date().toISOString() };
+  const { error } = await sb.from('agent_inbox').update(patch).eq('id', id); if (error) return fail(error, 'Не се запази');
+  Object.assign(r, patch); S.agentN = AG.rows.filter(x => x.status === 'pending' || x.status === 'forward').length; agentRender();
+  toast(patch.status === 'approved' ? 'Одобрено — ще се изпрати при следващата проверка.' : 'Готово.');
+});
 /* ---- Личен планер (само собственик) ---- */
 const PL_AREAS = [['zala', 'Зала NLT', '#eb4c51'], ['biz', 'Бизнес', '#f48460'], ['sport', 'Тренировки и Хайрокс', '#2bb3a3'], ['brand', 'Личен бранд', '#7c6cf0'], ['fam', 'Семейство', '#e66fb3'], ['me', 'Лично', '#5b9be6']];
 const PL_FIN = [['fin_cap', 'Капитал и спестявания', '#e0a82e'], ['fin_biz', 'Приходи на бизнеса', '#2fbf71'], ['fin_inv', 'Инвестиции', '#19a7ce'], ['fin_tax', 'Данъци и задължения', '#d0643b'], ['fin_pers', 'Лични разходи', '#b0845a']];
