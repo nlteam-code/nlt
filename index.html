@@ -578,6 +578,32 @@ table.fin td.fxln:hover{color:var(--acc)}
 #agent .ag-pill{display:inline-block;font-size:11px;font-weight:700;padding:3px 9px;border-radius:999px;color:var(--c);background:color-mix(in srgb,var(--c) 16%,transparent)}
 #agent .ag-msg{margin:0;padding:10px 12px;border-left:3px solid var(--line);background:var(--grp);border-radius:8px;white-space:pre-wrap}#agent .ag-sum{font-size:14px}#agent .ag-act{font-size:14px;padding:8px 10px;border-radius:8px;background:color-mix(in srgb,#19a7ce 12%,transparent)}
 #agent .ag-reply{width:100%;box-sizing:border-box;font:inherit;padding:10px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink)}#agent .ag-btns{display:flex;gap:8px;flex-wrap:wrap}#agent .ag-mini{margin-bottom:8px;font-size:14px}
+#plan .nt-page{max-width:1180px;margin:0 auto;padding:6px 4px 30px}
+#plan .nt-head{display:flex;gap:16px;align-items:center;margin:18px 0 14px}#plan .nt-icon{font-size:46px;line-height:1}#plan .nt-head h1{margin:0;font-size:34px;letter-spacing:-.5px;font-weight:800}#plan .nt-desc{color:var(--mute);margin-top:4px}
+#plan .nt-callout{display:flex;gap:12px;align-items:flex-start;padding:12px 14px;border-radius:10px;background:var(--grp);margin-bottom:14px;font-size:14px}
+#plan .nt-filters{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-bottom:6px;padding-bottom:10px;border-bottom:1px solid var(--line)}#plan .nt-fl{font-size:12px;color:var(--mute);margin-right:4px}
+#plan .nt-chip{border-radius:6px;padding:4px 10px;min-height:30px;font-size:13px;background:transparent;border:1px solid var(--line);display:inline-flex;align-items:center;gap:6px}#plan .nt-chip i{width:8px;height:8px;border-radius:2px;background:var(--c,#8a94a3)}#plan .nt-chip.on{background:var(--ink);color:var(--card);border-color:var(--ink)}
+#plan .nt-sec{display:flex;align-items:center;gap:10px;margin:22px 0 10px}#plan .nt-sec h2{margin:0;font-size:20px;font-weight:800}#plan .nt-views{margin-left:auto;display:flex;gap:2px;background:var(--grp);border-radius:8px;padding:3px}#plan .nt-views button{border:0;background:transparent;border-radius:6px;padding:6px 12px;min-height:32px;font-size:13px}#plan .nt-views button.on{background:var(--card);box-shadow:var(--sh);font-weight:700}
+#plan .nt-gallery{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:12px}
+#plan .nt-addcard{border:1.5px dashed var(--line);border-radius:14px;background:transparent;color:var(--mute);font-weight:600;min-height:120px;font-size:15px}#plan .nt-addcard:hover{background:var(--grp);color:var(--ink)}
+#plan .nt-board{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;align-items:start}
+#plan .nt-col{background:color-mix(in srgb,var(--grp) 60%,transparent);border-radius:12px;padding:10px;min-height:120px;transition:background .15s}#plan .nt-col.over{background:color-mix(in srgb,#19a7ce 14%,transparent);outline:2px dashed #19a7ce}
+#plan .nt-colh{display:flex;align-items:center;gap:8px;margin:0 2px 10px}#plan .nt-colh em{font-style:normal;color:var(--mute);font-size:13px}
+#plan .nt-tag{display:inline-block;font-size:12px;font-weight:700;padding:3px 10px;border-radius:999px;color:var(--c);background:color-mix(in srgb,var(--c) 18%,transparent)}
+#plan .nt-card{position:relative;background:var(--card);border:1px solid var(--line);border-left:3px solid var(--c);border-radius:10px;padding:10px 30px 10px 12px;margin-bottom:8px;box-shadow:0 1px 2px rgba(0,0,0,.12);cursor:grab}#plan .nt-card:hover{box-shadow:var(--sh)}#plan .nt-card.dragging{opacity:.45}#plan .nt-card.done .nt-ct{text-decoration:line-through;opacity:.6}
+#plan .nt-ct{font-weight:600;outline:none;line-height:1.35}#plan .nt-props{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px;align-items:center}
+#plan .nt-sel{appearance:none;-webkit-appearance:none;border:1px solid transparent;background:color-mix(in srgb,var(--c,#8a94a3) 14%,transparent);color:var(--ink);border-radius:6px;padding:3px 8px;font-size:12px;min-height:26px;max-width:170px;cursor:pointer}#plan .nt-sel:hover{border-color:var(--line)}
+#plan .nt-st.todo{--c:#9aa3ad}#plan .nt-st.doing{--c:#19a7ce}#plan .nt-st.done{--c:#2fbf71}
+#plan .nt-date{border:1px solid transparent;background:transparent;color:var(--mute);font-size:12px;padding:2px 4px;min-height:26px;width:122px}#plan .nt-date:hover{border-color:var(--line)}#plan .nt-date.late{color:var(--bad);font-weight:700}
+#plan .nt-x{position:absolute;top:6px;right:6px;border:0;background:transparent;opacity:0;min-width:24px;min-height:24px;padding:0;font-size:12px}#plan .nt-card:hover .nt-x,#plan .nt-idea:hover .nt-x,#plan .nt-card:focus-within .nt-x{opacity:.7}
+#plan .nt-new input{width:100%;box-sizing:border-box;border:0;background:transparent;padding:8px 6px;color:var(--ink);font:inherit;border-radius:8px}#plan .nt-new input:focus{background:var(--card);outline:1px solid var(--line)}#plan .nt-new input::placeholder{color:var(--mute)}
+#plan .nt-table{width:100%;border-collapse:collapse;font-size:14px;min-width:760px}#plan .nt-table th{text-align:left;font-size:12px;color:var(--mute);font-weight:600;padding:8px 6px;border-bottom:1px solid var(--line)}#plan .nt-table td{padding:6px;border-bottom:1px solid var(--line);vertical-align:middle}#plan .nt-table tr:hover td{background:var(--grp)}#plan .nt-table tr.done td>span{text-decoration:line-through;opacity:.6}#plan .nt-table .nt-x{position:static;opacity:.5}#plan .nt-table [contenteditable]{outline:none;display:block}
+#plan .nt-ideas{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:14px}
+#plan .nt-idea{position:relative;background:var(--card);border:1px solid var(--line);border-radius:14px;overflow:hidden;display:flex;flex-direction:column;box-shadow:var(--sh);min-height:190px}
+#plan .nt-cover{height:54px;background:linear-gradient(135deg,var(--c),color-mix(in srgb,var(--c) 40%,#262d38))}
+#plan .nt-ib{padding:12px 14px 14px;display:flex;flex-direction:column;gap:6px;flex:1}#plan .nt-it{font-weight:800;font-size:16px;outline:none}#plan .nt-itx{font-size:14px;color:var(--ink);opacity:.85;outline:none;white-space:pre-wrap;min-height:40px;flex:1}#plan .nt-itx:empty:before{content:attr(data-ph);color:var(--mute)}
+#plan .nt-idea .nt-x{color:#fff;opacity:.0}#plan .nt-idea-add{min-height:190px}
+@media(max-width:860px){#plan .nt-board{grid-template-columns:minmax(0,1fr)}#plan .nt-head h1{font-size:26px}}
 #plan{--pl-r:18px}
 #plan .pl-nav{display:flex;flex-wrap:wrap;gap:6px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:999px;padding:5px;margin-bottom:12px;box-shadow:var(--sh)}
 #plan .pl-nav>button{border:0;border-radius:999px;padding:9px 16px;font-weight:600;background:transparent;min-height:40px}
@@ -3396,15 +3422,49 @@ function plRender() {
       <div class="mute" style="font-size:12px;margin-top:8px">✓ = платено. Кликни число или текст, за да го смениш. Сумите без конкретно число (—) се допълват, когато ги разбереш.</div></div>`;
     body = `${hero}${plUpcoming()}${ex.length ? expCard : `<div class="card"><div class="pl-sh"><h3>Плащания и такси</h3></div><button data-pl="expadd" data-v="her">+ добави плащане</button></div>`}`;
   } else if (v === 'gt') {
-    const groups = PL_ALL.map(a => [a, goals.filter(g => g.area === a[0])]).concat([[['', 'Без област', '#8a94a3'], goals.filter(g => !PL_A[g.area])]]).filter(x => x[1].length);
-    body = `${groups.map(([a, gs]) => `<div class="card pl-sub" style="--c:${a[2]}"><div class="pl-sh"><h3><i class="pl-dot"></i>${a[1]}</h3><span class="mute">${gs.length}</span></div><div class="pl-goals">${gs.sort((p, q) => p.done - q.done).map(goalCard).join('')}</div></div>`).join('') || '<div class="card mute">Още няма цели. Избери „Цел“ горе и добави първата.</div>'}<div class="card" style="margin-bottom:14px"><div class="pl-sh"><h3>Задачи по месеци</h3><span class="mute">кликни месец за филтър</span></div>
-      <div class="pl-mbar">${PL_M.map((n, i) => { const tot = mDone[i] + mOpen[i], mx = Math.max(1, ...mDone.map((d, k) => d + mOpen[k])); const late = tasks.some(x => !x.done && x.due && x.due < t && +x.due.slice(0, 4) === y && +x.due.slice(5, 7) === i + 1);
-        return `<button class="${D.plm === i + 1 ? 'on' : ''}${+t.slice(0, 4) === y && +t.slice(5, 7) === i + 1 ? ' cur' : ''}" data-pl="mon" data-v="${i + 1}" aria-label="${n}: ${mDone[i]} от ${tot}"><span class="pl-col"><i class="o${late ? ' late' : ''}" style="height:${mOpen[i] / mx * 100}%"></i><i class="d" style="height:${mDone[i] / mx * 100}%"></i></span><b>${tot || ''}</b><em>${n}</em></button>`; }).join('')}</div></div>
-      <div class="card"><div class="chips" style="margin:0 0 8px"><button class="${D.pla ? '' : 'on'}" data-pl="ar" data-v="">Всички области</button>${PL_ALL.map(a => `<button class="${D.pla === a[0] ? 'on' : ''}" data-pl="ar" data-v="${a[0]}" style="--c:${a[2]}">${a[1]}</button>`).join('')}</div>${taskList(tasks, true)}</div>`;
+    const fA = D.pla || '', vt = D.plgt || 'board';
+    const st = x => x.done ? 'done' : (+x.progress > 0 ? 'doing' : 'todo');
+    const COLS = [['todo', 'Не е започнато', '#9aa3ad'], ['doing', 'В процес', '#19a7ce'], ['done', 'Готово', '#2fbf71']];
+    const areaSel = (x, cls) => `<select class="nt-sel ${cls || ''}" data-plsel="area" data-id="${x.id}" aria-label="Област" style="--c:${(PL_A[x.area] || ['', '', '#8a94a3'])[2]}">${opt('', '— област')}${PL_ALL.map(a => opt(a[0], a[1], x.area === a[0])).join('')}</select>`;
+    const goalSel = x => `<select class="nt-sel" data-plsel="goal" data-id="${x.id}" aria-label="Цел">${opt('', '— цел')}${goals.map(g => opt(g.id, g.title.slice(0, 32), x.goal_id === g.id)).join('')}</select>`;
+    const stSel = x => `<select class="nt-sel nt-st ${st(x)}" data-plsel="status" data-id="${x.id}" aria-label="Статус">${COLS.map(c => opt(c[0], c[1], st(x) === c[0])).join('')}</select>`;
+    const tf = tasks.filter(x => !fA || x.area === fA);
+    const card = x => { const late = !x.done && x.due && x.due < t; return `<div class="nt-card${x.done ? ' done' : ''}" draggable="true" data-drag="${x.id}" style="--c:${(PL_A[x.area] || ['', '', 'transparent'])[2]}">
+      <div class="nt-ct" contenteditable="true" data-plf="title" data-id="${x.id}">${esc(x.title)}</div>
+      <div class="nt-props">${areaSel(x)}<input type="date" class="nt-date${late ? ' late' : ''}" data-plf="due" data-id="${x.id}" value="${x.due || ''}" aria-label="Срок">${goals.length ? goalSel(x) : ''}</div>
+      <button class="nt-x" data-pl="del" data-id="${x.id}" aria-label="Изтрий">✕</button></div>`; };
+    const board = `<div class="nt-board">${COLS.map(c => { const cs = tf.filter(x => st(x) === c[0]).sort((a, b) => (a.due || '9') < (b.due || '9') ? -1 : 1);
+      return `<div class="nt-col" data-drop="${c[0]}"><div class="nt-colh"><span class="nt-tag" style="--c:${c[2]}">${c[1]}</span><em>${cs.length}</em></div>${cs.map(card).join('')}
+        <form class="nt-new" data-ntnew="${c[0]}"><input placeholder="+ Нова" aria-label="Нова задача в ${c[1]}" autocomplete="off"></form></div>`; }).join('')}</div>`;
+    const table = `<div class="pl-tw"><table class="nt-table"><thead><tr><th>Задача</th><th>Статус</th><th>Област</th><th>Цел</th><th>Срок</th><th></th></tr></thead><tbody>
+      ${tf.slice().sort((a, b) => (a.done - b.done) || ((a.due || '9') < (b.due || '9') ? -1 : 1)).map(x => `<tr class="${x.done ? 'done' : ''}"><td><span contenteditable="true" data-plf="title" data-id="${x.id}">${esc(x.title)}</span></td><td>${stSel(x)}</td><td>${areaSel(x)}</td><td>${goalSel(x)}</td><td><input type="date" class="nt-date${!x.done && x.due && x.due < t ? ' late' : ''}" data-plf="due" data-id="${x.id}" value="${x.due || ''}" aria-label="Срок"></td><td><button class="nt-x" data-pl="del" data-id="${x.id}" aria-label="Изтрий">✕</button></td></tr>`).join('')}
+      <tr><td colspan="6"><form class="nt-new" data-ntnew="todo"><input placeholder="+ Нова задача" aria-label="Нова задача" autocomplete="off"></form></td></tr></tbody></table></div>`;
+    const gl = goals.filter(g => !fA || g.area === fA).sort((a, b) => a.done - b.done);
+    body = `<div class="nt-page">
+      <div class="nt-head"><div class="nt-icon" aria-hidden="true">🎯</div><div><h1>Цели и задачи ${y}</h1><div class="nt-desc">Какво искам да постигна тази година и какво трябва да се свърши.</div></div></div>
+      <div class="nt-callout"><span aria-hidden="true">📌</span><div><b>${tasks.filter(x => !x.done).length}</b> отворени задачи · <b class="${overdue.length ? 'pl-late' : ''}">${overdue.length}</b> закъснели · <b>${thisWk.length}</b> тази седмица · <b>${goals.filter(g => gPct(g) >= 100).length}/${goals.length}</b> постигнати цели</div></div>
+      <div class="nt-filters"><span class="nt-fl">Филтър</span><button class="nt-chip${fA ? '' : ' on'}" data-pl="ar" data-v="">Всички</button>${PL_ALL.map(a => `<button class="nt-chip${fA === a[0] ? ' on' : ''}" data-pl="ar" data-v="${a[0]}" style="--c:${a[2]}"><i></i>${a[1]}</button>`).join('')}</div>
+      <div class="nt-sec"><h2>Цели</h2><span class="mute">${gl.length}</span></div>
+      <div class="nt-gallery">${gl.map(goalCard).join('')}<button class="nt-addcard" data-pl="newgoal">+ Нова цел</button></div>
+      <div class="nt-sec"><h2>Задачи</h2><div class="nt-views">${[['board', '▦ Табло'], ['table', '☰ Таблица']].map(([k, l]) => `<button class="${vt === k ? 'on' : ''}" data-pl="gtv" data-v="${k}">${l}</button>`).join('')}</div></div>
+      ${vt === 'table' ? table : board}
+      <div class="mute" style="font-size:12px;margin-top:8px">Влачи картите между колоните, за да смениш статуса. Кликни текста, за да го редактираш.</div>
+    </div>`;
   } else {
-    body = `<div class="pl-notes">${notes.map(x => { const a = PL_A[x.area] || ['', '', '#8a94a3']; return `<div class="pl-note" style="--c:${a[2]}">${x.area ? plArea(x.area) : ''}<div contenteditable="true" data-plf="title" data-id="${x.id}">${esc(x.title)}</div><button data-pl="del" data-id="${x.id}" title="Изтрий" aria-label="Изтрий">✕</button></div>`; }).join('') || '<div class="card mute">Тук влизат идеи, мисли и неща за по-нататък. Избери „Идея“ горе.</div>'}</div>`;
+    const fA = D.pla || '', nl = notes.filter(x => !fA || x.area === fA).sort((a, b) => a.created_at < b.created_at ? 1 : -1);
+    const fmt = d => { const x = new Date(d); return `${x.getDate()} ${PL_M[x.getMonth()].toLowerCase()}`; };
+    body = `<div class="nt-page">
+      <div class="nt-head"><div class="nt-icon" aria-hidden="true">💡</div><div><h1>Идеи</h1><div class="nt-desc">Мисли, идеи и неща за по-нататък. Кликни, за да пишеш.</div></div></div>
+      <div class="nt-filters"><span class="nt-fl">Филтър</span><button class="nt-chip${fA ? '' : ' on'}" data-pl="ar" data-v="">Всички · ${notes.length}</button>${PL_ALL.filter(a => notes.some(n => n.area === a[0])).map(a => `<button class="nt-chip${fA === a[0] ? ' on' : ''}" data-pl="ar" data-v="${a[0]}" style="--c:${a[2]}"><i></i>${a[1]}</button>`).join('')}</div>
+      <div class="nt-ideas"><button class="nt-addcard nt-idea-add" data-pl="newidea">+ Нова идея</button>
+      ${nl.map(x => { const a = PL_A[x.area] || ['', '', '#8a94a3']; return `<div class="nt-idea" style="--c:${a[2]}"><div class="nt-cover"></div>
+        <div class="nt-ib"><div class="nt-it" contenteditable="true" data-plf="title" data-id="${x.id}">${esc(x.title)}</div>
+        <div class="nt-itx" contenteditable="true" data-plf="notes" data-id="${x.id}" data-ph="Добави описание…">${esc(x.notes || '')}</div>
+        <div class="nt-props">${`<select class="nt-sel" data-plsel="area" data-id="${x.id}" aria-label="Област" style="--c:${a[2]}">${opt('', '— област')}${PL_ALL.map(z => opt(z[0], z[1], x.area === z[0])).join('')}</select>`}<span class="mute">${fmt(x.created_at)}</span></div></div>
+        <button class="nt-x" data-pl="del" data-id="${x.id}" aria-label="Изтрий">✕</button></div>`; }).join('')}</div>
+    </div>`;
   }
-  m.innerHTML = `<div id="plan">${nav}${v === 'apt' ? '' : add}${body}</div>`;
+  m.innerHTML = `<div id="plan">${nav}${body}</div>`;
 }
 async function plSave(id, patch) {
   const it = PL.items.find(x => x.id === id); if (it) Object.assign(it, patch);
@@ -3431,6 +3491,8 @@ document.addEventListener('click', async e => {
   else if (a === 'quick') { D.plaa = b.dataset.v; D.plk = D.plk === 'note' ? 'task' : (D.plk || 'task'); plRender(); window.scrollTo({ top: 0, behavior: 'smooth' }); const t = $('#pl-t'); if (t) t.focus(); return; }
   else if (a === 'flt') D.plf = b.dataset.v;
   else if (a === 'ef') D.plef = b.dataset.v;
+  else if (a === 'gtv') D.plgt = b.dataset.v;
+  else if (a === 'newgoal' || a === 'newidea') { const row = a === 'newgoal' ? { kind: 'goal', title: 'Нова цел', area: D.pla || null, year: D.ply || 2027 } : { kind: 'note', title: 'Нова идея', area: D.pla || null, year: D.ply || 2027 }; const { data, error } = await sb.from('owner_plan').insert(row).select().single(); if (error) return fail(error, 'Не се добави'); PL.items.push(data); plRender(); const el = document.querySelector(`#plan [data-plf="title"][data-id="${data.id}"]`); if (el) { el.focus(); document.execCommand && document.execCommand('selectAll', false, null); } return; }
   else if (a === 'ar') D.pla = b.dataset.v;
   else if (a === 'mon') D.plm = (+b.dataset.v === D.plm || !+b.dataset.v) ? 0 : +b.dataset.v;
   else if (a === 'done' && it) await plSave(id, { done: !it.done, done_at: it.done ? null : new Date().toISOString() });
@@ -3452,6 +3514,27 @@ document.addEventListener('focusout', e => {
 document.addEventListener('change', e => {
   const el = e.target; if (!el.matches || !el.matches('input[data-plf="due"]') || !el.closest('#plan')) return;
   plSave(el.dataset.id, { due: el.value || null }).then(plRender);
+});
+document.addEventListener('change', e => {
+  const el = e.target.closest && e.target.closest('#plan [data-plsel]'); if (!el) return;
+  const id = el.dataset.id, k = el.dataset.plsel, val = el.value;
+  const patch = k === 'area' ? { area: val || null } : k === 'goal' ? { goal_id: val || null } : (val === 'done' ? { done: true, done_at: new Date().toISOString(), progress: 100 } : { done: false, done_at: null, progress: val === 'doing' ? 50 : 0 });
+  plSave(id, patch).then(plRender);
+});
+document.addEventListener('submit', async e => {
+  const f = e.target.closest && e.target.closest('#plan [data-ntnew]'); if (!f) return; e.preventDefault();
+  const inp = f.querySelector('input'), title = (inp.value || '').trim(); if (!title) return;
+  const s0 = f.dataset.ntnew, row = { kind: 'task', title, area: D.pla || null, year: D.ply || 2027, done: s0 === 'done', progress: s0 === 'doing' ? 50 : s0 === 'done' ? 100 : 0 };
+  const { data, error } = await sb.from('owner_plan').insert(row).select().single(); if (error) return fail(error, 'Не се добави');
+  PL.items.push(data); plRender(); const n = document.querySelector(`#plan [data-ntnew="${s0}"] input`); if (n) n.focus();
+});
+document.addEventListener('dragstart', e => { const c = e.target.closest && e.target.closest('#plan [data-drag]'); if (!c) return; e.dataTransfer.setData('text/plain', c.dataset.drag); e.dataTransfer.effectAllowed = 'move'; c.classList.add('dragging'); });
+document.addEventListener('dragend', e => { const c = e.target.closest && e.target.closest('#plan [data-drag]'); if (c) c.classList.remove('dragging'); document.querySelectorAll('#plan .nt-col.over').forEach(x => x.classList.remove('over')); });
+document.addEventListener('dragover', e => { const col = e.target.closest && e.target.closest('#plan [data-drop]'); if (!col) return; e.preventDefault(); document.querySelectorAll('#plan .nt-col.over').forEach(x => x !== col && x.classList.remove('over')); col.classList.add('over'); });
+document.addEventListener('drop', e => {
+  const col = e.target.closest && e.target.closest('#plan [data-drop]'); if (!col) return; e.preventDefault();
+  const id = e.dataTransfer.getData('text/plain'), val = col.dataset.drop; if (!id) return;
+  plSave(id, val === 'done' ? { done: true, done_at: new Date().toISOString(), progress: 100 } : { done: false, done_at: null, progress: val === 'doing' ? 50 : 0 }).then(plRender);
 });
 document.addEventListener('keydown', e => { const el = e.target.closest && e.target.closest('#plan [contenteditable]'); if (el && e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); el.blur(); } });
 
